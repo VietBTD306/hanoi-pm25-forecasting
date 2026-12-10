@@ -16,7 +16,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 
 
 class Settings(BaseSettings):
-    """Đọc biến môi trường kết nối MySQL, MLflow và thông số trạm."""
+    """Đọc biến môi trường kết nối MySQL, MLflow, OpenAQ v3, WAQI và thông số trạm."""
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     station_lon: float = 105.8542
     station_timezone: str = "Asia/Ho_Chi_Minh"
 
+    # API Keys cho dữ liệu trạm mặt đất
+    openaq_api_key: str = ""
+    openaq_sensor_id: str = ""
+    waqi_api_token: str = ""
+
     @property
     def sqlalchemy_mysql_url(self) -> str:
         """Tạo chuỗi kết nối SQLAlchemy dùng driver PyMySQL an toàn ký tự đặc biệt."""
@@ -58,7 +63,17 @@ class StationConfig(BaseModel):
 
 class ForecastConfig(BaseModel):
     horizon: int = 24
+    extended_horizon: int = 72
+    lookback_hours: int = 168
     key_horizons: list[int] = Field(default_factory=lambda: [1, 6, 12, 24])
+    extended_key_horizons: list[int] = Field(default_factory=lambda: [1, 6, 12, 24, 48, 72])
+
+    daily_horizon: int = 7
+    daily_extended_horizon: int = 14
+    daily_lookback_days: int = 60
+    daily_key_horizons: list[int] = Field(default_factory=lambda: [1, 3, 7])
+    daily_extended_key_horizons: list[int] = Field(default_factory=lambda: [1, 3, 7, 10, 14])
+    min_valid_hours_per_day: int = 18
 
 
 class DataRangeConfig(BaseModel):
@@ -90,6 +105,22 @@ class FeatureConfig(BaseModel):
     scaling: dict[str, str]
 
 
+class CrawlerJobConfig(BaseModel):
+    enabled: bool = True
+    cron: str
+    backfill_max_days: int = 7
+    forecast_horizon_hours: int = 72
+    forecast_horizon_days: int = 14
+    min_valid_hours_per_day: int = 18
+
+
+class CrawlerConfig(BaseModel):
+    timezone: str = "Asia/Ho_Chi_Minh"
+    jobs: dict[str, CrawlerJobConfig]
+    ground_sources: dict[str, Any]
+    quality_control: dict[str, float]
+
+
 def load_yaml(path: Path) -> dict[str, Any]:
     with path.open("r", encoding="utf-8") as f:
         return yaml.safe_load(f)
@@ -103,3 +134,8 @@ def load_base_config(path: Path | None = None) -> BaseProjectConfig:
 def load_feature_config(path: Path | None = None) -> FeatureConfig:
     cfg_path = path or (CONFIGS_DIR / "features.yaml")
     return FeatureConfig.model_validate(load_yaml(cfg_path))
+
+
+def load_crawler_config(path: Path | None = None) -> CrawlerConfig:
+    cfg_path = path or (CONFIGS_DIR / "crawler.yaml")
+    return CrawlerConfig.model_validate(load_yaml(cfg_path))

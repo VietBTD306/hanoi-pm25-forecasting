@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 AIR_QUALITY_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 WEATHER_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 HISTORICAL_FORECAST_URL = "https://historical-forecast-api.open-meteo.com/v1/forecast"
+LIVE_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 
 AQ_API_TO_COL: dict[str, str] = {
     "pm2_5": "pm2_5",
@@ -215,3 +216,26 @@ class OpenMeteoHanoiClient:
         merged = aq_df.join(wx_df, how="outer")
         merged.index.name = "observed_at"
         return align_hourly_grid(merged, start_date=start_date, end_date=end_date)
+
+    def fetch_live_weather_forecast(self, forecast_days: int = 14) -> pd.DataFrame:
+        """
+        Tải dự báo thời tiết vận hành thực tế cho 1..16 ngày tới từ Open-Meteo Forecast API.
+        Dùng cho Crawler Automation cung cấp Known-Future Covariates cho cả nhánh 72h & 14 ngày.
+        """
+        hourly_vars = ",".join(WEATHER_API_COLS)
+        rename_map = {col: f"forecast_{col}" for col in WEATHER_API_COLS}
+        hourly = self._get_hourly_json(
+            LIVE_FORECAST_URL,
+            params={
+                "latitude": self.latitude,
+                "longitude": self.longitude,
+                "hourly": hourly_vars,
+                "timezone": self.timezone,
+                "forecast_days": min(max(1, forecast_days), 16),
+            },
+        )
+        df = pd.DataFrame(hourly).rename(columns={"time": "target_at", **rename_map})
+        df["target_at"] = pd.to_datetime(df["target_at"])
+        df = df.set_index("target_at").sort_index()
+        df["source"] = "open_meteo_live_forecast"
+        return df

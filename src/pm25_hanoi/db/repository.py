@@ -7,12 +7,19 @@ from datetime import datetime
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import Engine, create_engine, select
+from sqlalchemy import Engine, create_engine, desc, select
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import sessionmaker
 
-from pm25_hanoi.db.models import Base, RawObservation, WeatherForecast
+from pm25_hanoi.db.models import (
+    Base,
+    CrawlerRun,
+    DailyObservation,
+    GroundObservation,
+    RawObservation,
+    WeatherForecast,
+)
 
 OBSERVATION_VALUE_COLS: list[str] = [
     "pm2_5",
@@ -233,3 +240,173 @@ class TimeSeriesRepository:
         df["target_at"] = pd.to_datetime(df["target_at"])
         df = df.drop(columns=["id", "ingested_at"], errors="ignore")
         return df.set_index("target_at").sort_index()
+
+    def upsert_ground_observations(
+        self,
+        df: pd.DataFrame,
+        station_id: str,
+        batch_size: int = 1000,
+    ) -> int:
+        """Upsert dữ liệu cảm biến mặt đất (OpenAQ v3 / WAQI) kèm cờ Spike-Safe QC."""
+        if df.empty:
+            return 0
+
+        work = df.copy()
+        if "observed_at" not in work.columns:
+            work = work.reset_index().rename(columns={"index": "observed_at"})
+
+        work["observed_at"] = pd.to_datetime(work["observed_at"]).dt.tz_localize(None)
+        work["station_id"] = station_id
+        if "sensor_id" not in work.columns:
+            work["sensor_id"] = "default"
+        if "qc_flag" not in work.columns:
+            work["qc_flag"] = "OK"
+        if "source" not in work.columns:
+            work["source"] = "openaq_v3"
+
+        cols = ["station_id", "sensor_id", "observed_at", "ground_pm2_5", "qc_flag", "source"]
+        records = [
+            {col: _clean_nan(row[col]) for col in cols}
+            for row in work[cols].to_dict(orient="records")
+        ]
+        update_cols = ["ground_pm2_5", "qc_flag", "source"]
+        total_written = 0
+
+        with self.engine.begin() as conn:
+            for start in range(0, len(records), batch_size):
+                chunk = records[start : start + batch_size]
+                if self.dialect_name == "mysql":
+                    stmt = mysql_insert(GroundObservation).values(chunk)
+                    stmt = stmt.on_duplicate_key_update(
+                        {col: stmt.inserted[col] for col in update_cols}
+                    )
+                elif self.dialect_name == "sqlite":
+                    stmt = sqlite_insert(GroundObservation).values(chunk)
+                    stmt = stmt.on_conflict_do_update(
+                        index_elements=["station_id", "sensor_id", "observed_at"],
+                        set_={col: stmt.excluded[col] for col in update_cols},
+                    )
+                else:
+                    raise NotImplementedError(f"Unsupported SQL dialect: {self.dialect_name}")
+                conn.execute(stmt)
+                total_written += len(chunk)
+        return total_written
+
+    def load_ground_observations_up_to(
+        self,
+        station_id: str,
+        cutoff_time: datetime | str | pd.Timestamp | None = None,
+    ) -> pd.DataFrame:
+        """Truy vấn Point-in-Time dữ liệu cảm biến mặt đất <= cutoff_time."""
+        stmt = select(GroundObservation).where(GroundObservation.station_id == station_id)
+        if cutoff_time is not None:
+            cutoff_dt = pd.Timestamp(cutoff_time).tz_localize(None).to_pydatetime()
+            stmt = stmt.where(GroundObservation.observed_at <= cutoff_dt)
+        stmt = stmt.order_by(GroundObservation.observed_at.asc())
+        df = pd.read_sql(stmt, con=self.engine)
+        if df.empty:
+            return df
+        df["observed_at"] = pd.to_datetime(df["observed_at"])
+        df = df.drop(columns=["id", "ingested_at"], errors="ignore")
+        return df.set_index("observed_at").sort_index()
+
+    def upsert_daily_observations(
+        self,
+        df: pd.DataFrame,
+        station_id: str,
+        batch_size: int = 500,
+    ) -> int:
+        """Upsert bảng tổng hợp 1D (Daily Mean/Max PM2.5 & khí tượng ngày) cho dự báo dài hạn."""
+        if df.empty:
+            return 0
+
+        work = df.copy()
+        if "observed_date" not in work.columns:
+            work = work.reset_index().rename(columns={"index": "observed_date"})
+        work["observed_date"] = pd.to_datetime(work["observed_date"]).dt.date
+        work["station_id"] = station_id
+        if "source" not in work.columns:
+            work["source"] = "daily_rollup"
+
+        daily_cols = [
+            "station_id",
+            "observed_date",
+            "pm2_5_mean",
+            "pm2_5_max",
+            "valid_hours_count",
+            "temperature_mean",
+            "temperature_max",
+            "temperature_min",
+            "humidity_mean",
+            "pressure_mean",
+            "precipitation_sum",
+            "wind_speed_mean",
+            "blh_min",
+            "blh_mean",
+            "source",
+        ]
+        present = [c for c in daily_cols if c in work.columns]
+        records = [
+            {col: _clean_nan(row[col]) for col in present}
+            for row in work[present].to_dict(orient="records")
+        ]
+        update_cols = [c for c in present if c not in ("station_id", "observed_date")]
+        total_written = 0
+
+        with self.engine.begin() as conn:
+            for start in range(0, len(records), batch_size):
+                chunk = records[start : start + batch_size]
+                if self.dialect_name == "mysql":
+                    stmt = mysql_insert(DailyObservation).values(chunk)
+                    stmt = stmt.on_duplicate_key_update(
+                        {col: stmt.inserted[col] for col in update_cols}
+                    )
+                elif self.dialect_name == "sqlite":
+                    stmt = sqlite_insert(DailyObservation).values(chunk)
+                    stmt = stmt.on_conflict_do_update(
+                        index_elements=["station_id", "observed_date"],
+                        set_={col: stmt.excluded[col] for col in update_cols},
+                    )
+                else:
+                    raise NotImplementedError(f"Unsupported SQL dialect: {self.dialect_name}")
+                conn.execute(stmt)
+                total_written += len(chunk)
+        return total_written
+
+    def get_last_watermark(self, job_name: str) -> datetime | None:
+        """Lấy mốc thời gian thành công gần nhất của job crawler để tự động backfill."""
+        stmt = (
+            select(CrawlerRun.watermark_at)
+            .where(CrawlerRun.job_name == job_name)
+            .where(CrawlerRun.status.in_(["SUCCESS", "PARTIAL"]))
+            .where(CrawlerRun.watermark_at.is_not(None))
+            .order_by(desc(CrawlerRun.watermark_at))
+            .limit(1)
+        )
+        with self.session_factory() as session:
+            return session.scalar(stmt)
+
+    def record_crawler_run(
+        self,
+        job_name: str,
+        started_at: datetime,
+        finished_at: datetime,
+        watermark_at: datetime | None,
+        rows_written: int,
+        status: str,
+        error_message: str | None = None,
+    ) -> int:
+        """Ghi log thực thi và watermark mới của Crawler Automation vào MySQL."""
+        run = CrawlerRun(
+            job_name=job_name,
+            started_at=started_at,
+            finished_at=finished_at,
+            watermark_at=watermark_at,
+            rows_written=rows_written,
+            status=status,
+            error_message=error_message[:500] if error_message else None,
+        )
+        with self.session_factory() as session:
+            session.add(run)
+            session.commit()
+            return int(run.id)

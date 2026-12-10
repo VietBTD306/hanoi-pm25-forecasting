@@ -139,6 +139,10 @@ class TimeSeriesFeatureBuilder:
 
         if "pm2_5_is_missing" in df_imputed.columns:
             seq_cols["pm2_5_is_missing"] = df_imputed["pm2_5_is_missing"].astype("float64")
+        if "boundary_layer_height_is_missing" in df_imputed.columns:
+            seq_cols["boundary_layer_height_is_missing"] = df_imputed[
+                "boundary_layer_height_is_missing"
+            ].astype("float64")
 
         base_df = pd.DataFrame(seq_cols, index=df_imputed.index)
         cal_df = self.build_calendar_features(
@@ -220,8 +224,8 @@ class TimeSeriesFeatureBuilder:
             feats["precip_sum_6h"] = rain.rolling(window=6, min_periods=1, center=False).sum()
             feats["precip_sum_24h"] = rain.rolling(window=24, min_periods=1, center=False).sum()
 
-        # 7. Cờ dữ liệu khuyết
-        for flag_col in ("pm2_5_is_missing", "raw_missing_count"):
+        # 7. Cờ dữ liệu khuyết (bao gồm cả cờ khuyết BLH 13%)
+        for flag_col in ("pm2_5_is_missing", "boundary_layer_height_is_missing", "raw_missing_count"):
             if flag_col in df_imputed.columns:
                 feats[flag_col] = df_imputed[flag_col].astype("float64")
 
@@ -235,7 +239,7 @@ class TimeSeriesFeatureBuilder:
 
     def build_targets(self, df_raw_or_imputed: pd.DataFrame, horizon: int = 24) -> pd.DataFrame:
         """
-        Tạo ma trận nhãn tương lai Y = [target_t+1, ..., target_t+24].
+        Tạo ma trận nhãn tương lai Y = [target_t+1, ..., target_t+H].
         LƯU Ý: Hàm này TÁCH BIỆT hoàn toàn khỏi transform_tabular_features() để X_t
         không bao giờ vô tình chạm vào các giá trị tương lai.
         """
@@ -243,3 +247,155 @@ class TimeSeriesFeatureBuilder:
         targets = {f"target_t+{h}": y.shift(-h) for h in range(1, horizon + 1)}
         target_df = pd.DataFrame(targets, index=df_raw_or_imputed.index)
         return target_df
+
+    def build_known_future_weather_features(
+        self,
+        weather_forecasts_df: pd.DataFrame,
+        target_index: pd.DatetimeIndex,
+        key_horizons: list[int] | None = None,
+    ) -> pd.DataFrame:
+        """
+        Trích xuất Known-Future Weather Covariates (từ bảng dự báo thời tiết NWP, KHÔNG dùng thực đo tương lai)
+        tại các mốc chân trời trọng điểm `key_horizons` (ví dụ [1, 6, 12, 24] hoặc [1, 6, 12, 24, 48, 72]).
+        """
+        horizons = key_horizons or [1, 6, 12, 24]
+        fc = weather_forecasts_df.copy()
+        if not isinstance(fc.index, pd.DatetimeIndex):
+            fc.index = pd.to_datetime(fc.index)
+        fc = fc[~fc.index.duplicated(keep="last")].sort_index()
+
+        # Phân rã gió dự báo sang (u, v)
+        if {"forecast_wind_speed_10m", "forecast_wind_direction_10m"}.issubset(fc.columns):
+            fu, fv = self.compute_wind_vectors(
+                fc["forecast_wind_speed_10m"], fc["forecast_wind_direction_10m"]
+            )
+            fc["forecast_wind_u"] = fu
+            fc["forecast_wind_v"] = fv
+
+        selected = [
+            c
+            for c in (
+                "forecast_temperature_2m",
+                "forecast_relative_humidity_2m",
+                "forecast_surface_pressure",
+                "forecast_precipitation",
+                "forecast_wind_u",
+                "forecast_wind_v",
+            )
+            if c in fc.columns
+        ]
+        # Chỉ đưa forecast_boundary_layer_height vào ma trận tương lai nếu tỷ lệ thiếu < 5%
+        # (tránh cắt mất hàng nghìn giờ tập Train 2023-2024 khi API lịch sử chưa lưu trường này)
+        if (
+            "forecast_boundary_layer_height" in fc.columns
+            and float(fc["forecast_boundary_layer_height"].isna().mean()) < 0.05
+        ):
+            selected.append("forecast_boundary_layer_height")
+        if not selected:
+            return pd.DataFrame(index=target_index)
+
+        # Mở rộng lưới dự báo bao phủ tới target_index.max() + max(horizons)
+        max_h = max(horizons)
+        ext_grid = pd.date_range(
+            target_index.min(),
+            target_index.max() + pd.Timedelta(hours=max_h),
+            freq="1h",
+        )
+        fc_aligned = fc[selected].reindex(ext_grid).ffill(limit=6)
+
+        out: dict[str, pd.Series] = {}
+        for h in horizons:
+            shifted = fc_aligned.shift(-h).reindex(target_index)
+            for col in selected:
+                short_name = col.replace("forecast_", "fut_")
+                out[f"{short_name}_t+{h}"] = shifted[col].astype("float64")
+        return pd.DataFrame(out, index=target_index)
+
+    def build_daily_features_and_targets(
+        self,
+        daily_df: pd.DataFrame,
+        horizon_days: int = 7,
+        daily_lags: list[int] | None = None,
+    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+        """
+        Tạo đặc trưng Tabular 2D, khung Sequence 3D và ma trận nhãn đa ngày (Daily Mean & Daily Max)
+        cho nhánh Dự báo Dài hạn (7d / 14d), 100% nhân quả.
+        """
+        lags = sorted(daily_lags or [0, 1, 2, 3, 7, 14, 21, 30])
+        work = daily_df.sort_index().copy()
+        if not isinstance(work.index, pd.DatetimeIndex):
+            work.index = pd.to_datetime(work.index)
+
+        # Căn chỉnh lưới ngày liên tục (1D)
+        full_days = pd.date_range(work.index.min(), work.index.max(), freq="1D", name="observed_date")
+        work = work.reindex(full_days)
+
+        y_mean = work["pm2_5_mean"].astype("float64")
+        y_max = work["pm2_5_max"].astype("float64") if "pm2_5_max" in work.columns else y_mean
+
+        # Đặc trưng lịch theo ngày
+        dow = work.index.day_of_week.to_numpy(dtype="float64")
+        doy = work.index.day_of_year.to_numpy(dtype="float64")
+        cal: dict[str, np.ndarray] = {
+            "dow_sin": np.sin(2.0 * np.pi * dow / 7.0),
+            "dow_cos": np.cos(2.0 * np.pi * dow / 7.0),
+            "is_weekend": (dow >= 5.0).astype("float64"),
+        }
+        for k in range(1, self.fourier_yearly_order + 1):
+            ang = 2.0 * np.pi * k * doy / 365.25
+            cal[f"fourier_year_sin_{k}"] = np.sin(ang)
+            cal[f"fourier_year_cos_{k}"] = np.cos(ang)
+        cal_df = pd.DataFrame(cal, index=work.index)
+
+        # Tabular 2D nhân quả
+        tab: dict[str, pd.Series] = {}
+        for lg in lags:
+            tab[f"daily_pm2_5_mean_lag_{lg}d"] = y_mean.shift(lg)
+            tab[f"daily_pm2_5_max_lag_{lg}d"] = y_max.shift(lg)
+
+        tab["daily_pm2_5_diff_1d"] = y_mean - y_mean.shift(1)
+        tab["daily_pm2_5_diff_7d"] = y_mean - y_mean.shift(7)
+        for w in (7, 14, 30):
+            roll = y_mean.rolling(window=w, min_periods=1, center=False)
+            tab[f"daily_pm2_5_roll_mean_{w}d"] = roll.mean()
+            tab[f"daily_pm2_5_roll_std_{w}d"] = roll.std(ddof=0)
+            tab[f"daily_pm2_5_roll_max_{w}d"] = roll.max()
+
+        wx_daily_cols = [
+            c
+            for c in (
+                "temperature_mean",
+                "temperature_max",
+                "temperature_min",
+                "humidity_mean",
+                "pressure_mean",
+                "precipitation_sum",
+                "wind_speed_mean",
+                "blh_min",
+                "blh_mean",
+            )
+            if c in work.columns
+        ]
+        for c in wx_daily_cols:
+            s = work[c].astype("float64")
+            tab[f"{c}_lag_0d"] = s
+            tab[f"{c}_lag_1d"] = s.shift(1)
+            tab[f"{c}_roll_mean_7d"] = s.rolling(window=7, min_periods=1, center=False).mean()
+
+        x_tab_daily = pd.concat([pd.DataFrame(tab, index=work.index), cal_df], axis=1)
+
+        # Sequence Base 3D cho RNN/LSTM/Chronos-2 dài hạn
+        seq_cols = ["pm2_5_mean", "pm2_5_max"] + wx_daily_cols
+        seq_cols = [c for c in seq_cols if c in work.columns]
+        seq_daily = pd.concat([work[seq_cols].astype("float64"), cal_df], axis=1)
+
+        # Nhãn đa ngày (Daily Mean & Daily Max tách riêng)
+        y_mean_targets = pd.DataFrame(
+            {f"target_mean_d+{h}": y_mean.shift(-h) for h in range(1, horizon_days + 1)},
+            index=work.index,
+        )
+        y_max_targets = pd.DataFrame(
+            {f"target_max_d+{h}": y_max.shift(-h) for h in range(1, horizon_days + 1)},
+            index=work.index,
+        )
+        return x_tab_daily, seq_daily, y_mean_targets, y_max_targets

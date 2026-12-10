@@ -91,3 +91,56 @@ CREATE TABLE IF NOT EXISTS drift_events (
 
     INDEX idx_drift_detected_at (station_id, detected_at)
 ) ENGINE=InnoDB;
+
+-- 5. Bảng dữ liệu quan trắc mặt đất thực tế (OpenAQ v3 / WAQI) kèm cờ kiểm định Spike-Safe QC
+CREATE TABLE IF NOT EXISTS ground_observations (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    station_id VARCHAR(64) NOT NULL,
+    sensor_id VARCHAR(64) NOT NULL,
+    observed_at DATETIME NOT NULL COMMENT 'Mốc giờ quan trắc chuẩn UTC+7',
+    ground_pm2_5 DOUBLE NULL COMMENT 'PM2.5 đo trực tiếp từ cảm biến mặt đất (ug/m3)',
+    qc_flag VARCHAR(32) NOT NULL DEFAULT 'OK' COMMENT 'OK | OUT_OF_BOUNDS | FLATLINE_FREEZE | PM_RATIO_WARN',
+    source VARCHAR(64) NOT NULL DEFAULT 'openaq_v3',
+    ingested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_ground_station_sensor_ts UNIQUE (station_id, sensor_id, observed_at),
+    INDEX idx_ground_observed_at (station_id, observed_at)
+) ENGINE=InnoDB;
+
+-- 6. Bảng tổng hợp theo ngày (1D) phục vụ nhánh Dự báo Dài hạn (7d / 14d)
+CREATE TABLE IF NOT EXISTS daily_observations (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    station_id VARCHAR(64) NOT NULL,
+    observed_date DATE NOT NULL COMMENT 'Ngày quan trắc chuẩn UTC+7',
+    pm2_5_mean DOUBLE NULL,
+    pm2_5_max DOUBLE NULL,
+    valid_hours_count INT NOT NULL DEFAULT 0 COMMENT 'Số giờ hợp lệ trong ngày (chuẩn EPA/QCVN >= 18/24)',
+    temperature_mean DOUBLE NULL,
+    temperature_max DOUBLE NULL,
+    temperature_min DOUBLE NULL,
+    humidity_mean DOUBLE NULL,
+    pressure_mean DOUBLE NULL,
+    precipitation_sum DOUBLE NULL,
+    wind_speed_mean DOUBLE NULL,
+    blh_min DOUBLE NULL,
+    blh_mean DOUBLE NULL,
+    source VARCHAR(64) NOT NULL DEFAULT 'daily_rollup',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_daily_station_date UNIQUE (station_id, observed_date),
+    INDEX idx_daily_date (observed_date)
+) ENGINE=InnoDB;
+
+-- 7. Bảng theo dõi Watermark của Crawler Automation (chống mất dữ liệu & tự động Backfill)
+CREATE TABLE IF NOT EXISTS crawler_runs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    job_name VARCHAR(64) NOT NULL COMMENT 'hourly_short_term_crawl | daily_long_term_rollup',
+    started_at DATETIME NOT NULL,
+    finished_at DATETIME NULL,
+    watermark_at DATETIME NULL COMMENT 'Mốc thời gian mới nhất đã thu thập thành công',
+    rows_written INT NOT NULL DEFAULT 0,
+    status VARCHAR(32) NOT NULL COMMENT 'SUCCESS | PARTIAL | FAILED',
+    error_message VARCHAR(500) NULL,
+
+    INDEX idx_crawler_job_status (job_name, status, watermark_at)
+) ENGINE=InnoDB;

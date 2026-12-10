@@ -1,24 +1,36 @@
 station:
   id: "hanoi_center"
-  name: "Hà Nội (Hoàn Kiếm / Ba Đình)"
+  name: "Hà Nội (Trung tâm / Mạng lưới quan trắc mặt đất)"
   latitude: 21.0285
   longitude: 105.8542
   timezone: "Asia/Ho_Chi_Minh"
 
 forecast:
+  # Nhánh 1: Dự báo ngắn hạn độ phân giải theo giờ (1h)
   horizon: 24
+  extended_horizon: 72
+  lookback_hours: 168
   key_horizons: [1, 6, 12, 24]
+  extended_key_horizons: [1, 6, 12, 24, 48, 72]
+
+  # Nhánh 2: Dự báo dài hạn độ phân giải theo ngày (1D: Daily Mean & Daily Max)
+  daily_horizon: 7
+  daily_extended_horizon: 14
+  daily_lookback_days: 60
+  daily_key_horizons: [1, 3, 7]
+  daily_extended_key_horizons: [1, 3, 7, 10, 14]
+  min_valid_hours_per_day: 18  # Chuẩn EPA/QCVN (>= 75% số giờ hợp lệ trong ngày)
 
 data_range:
   start_date: "2023-01-01"
   end_date: "2026-10-31"
 
 splits:
-  # 2 năm đầu học trọn vẹn 2 chu kỳ mùa vụ (Đông nghịch nhiệt - Xuân nồm - Hè mưa - Thu hanh)
+  # 2 năm đầu học trọn vẹn 2 chu kỳ mùa vụ Hà Nội
   train_end: "2024-12-31 23:00:00"
-  # 6 tháng kế tiếp dùng cho Walk-Forward Validation chọn siêu tham số
-  val_end: "2025-06-30 23:00:00"
-  # Từ 2025-07-01 đến 2026-10-31 (~16 tháng): Luồng Prequential / Online Learning Test
+  # 10 tháng kế tiếp phục vụ 4-Fold Seasonal Expanding-Window CV
+  val_end: "2025-10-31 23:00:00"
+  # 12 tháng cuối (2025-11-01 -> 2026-10-31): Final Hold-out & Prequential Stream Test
 
 aqi_pm25_thresholds:
   good_max: 12.0

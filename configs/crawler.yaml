@@ -1,0 +1,29 @@
+# Cấu hình lịch chạy tự động cho Crawler Automation (APScheduler)
+timezone: "Asia/Ho_Chi_Minh"
+
+jobs:
+  hourly_short_term_crawl:
+    enabled: true
+    # Chạy vào phút thứ 05 mỗi giờ (đợi trạm OpenAQ & Open-Meteo chốt số đo giờ chẵn)
+    cron: "5 * * * *"
+    backfill_max_days: 7
+    forecast_horizon_hours: 72
+
+  daily_long_term_rollup:
+    enabled: true
+    # Chạy lúc 00:15 hàng ngày (UTC+7) để tổng hợp Daily Mean/Max ngày hôm qua & kéo dự báo thời tiết 14 ngày
+    cron: "15 0 * * *"
+    forecast_horizon_days: 14
+    min_valid_hours_per_day: 18
+
+ground_sources:
+  primary: "openaq_v3"
+  backup: "waqi"
+  search_radius_meters: 25000  # Bán kính 25km quanh trung tâm Hà Nội
+  country_iso: "VN"
+
+quality_control:
+  pm25_min: 0.0
+  pm25_max: 1000.0
+  pm25_to_pm10_max_ratio: 1.15
+  flatline_max_consecutive_hours: 12
