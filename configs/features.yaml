@@ -1,0 +1,40 @@
+target_col: "pm2_5"
+
+pollutant_cols:
+  - "pm2_5"
+  - "pm10"
+  - "no2"
+  - "co"
+  - "o3"
+
+weather_cols:
+  - "temperature_2m"
+  - "relative_humidity_2m"
+  - "surface_pressure"
+  - "precipitation"
+  - "wind_speed_10m"
+  - "wind_direction_10m"
+  - "boundary_layer_height"
+
+imputation:
+  # Chỉ điền tiến (forward-fill) tối đa 3 giờ liên tiếp; dài hơn sẽ dùng trung vị lịch sử theo khung giờ (chỉ tính trên quá khứ)
+  ffill_limit_hours: 3
+
+lags:
+  # Khoảng trễ tính lùi từ mốc phát dự báo t (0 = tại đúng giờ t, 24 = cùng giờ hôm qua, 168 = cùng giờ tuần trước)
+  pm2_5: [0, 1, 2, 3, 6, 12, 24, 48, 72, 168]
+  auxiliary_pollutants: [0, 1, 6, 24]
+  weather: [0, 1, 6, 24]
+
+rolling:
+  # Cửa sổ trượt nhân quả [t - W + 1, t]
+  windows_hours: [6, 12, 24, 72, 168]
+  ewm_spans_hours: [6, 24]
+
+cyclical:
+  fourier_daily_order: 3
+  fourier_yearly_order: 3
+
+scaling:
+  # robust giúp giảm ảnh hưởng của các đỉnh ô nhiễm cực đoan (PM2.5 > 200 ug/m3) lên gradient của RNN/LSTM
+  method: "standard"

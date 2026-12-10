@@ -1,0 +1,27 @@
+station:
+  id: "hanoi_center"
+  name: "Hà Nội (Hoàn Kiếm / Ba Đình)"
+  latitude: 21.0285
+  longitude: 105.8542
+  timezone: "Asia/Ho_Chi_Minh"
+
+forecast:
+  horizon: 24
+  key_horizons: [1, 6, 12, 24]
+
+data_range:
+  start_date: "2023-01-01"
+  end_date: "2026-10-31"
+
+splits:
+  # 2 năm đầu học trọn vẹn 2 chu kỳ mùa vụ (Đông nghịch nhiệt - Xuân nồm - Hè mưa - Thu hanh)
+  train_end: "2024-12-31 23:00:00"
+  # 6 tháng kế tiếp dùng cho Walk-Forward Validation chọn siêu tham số
+  val_end: "2025-06-30 23:00:00"
+  # Từ 2025-07-01 đến 2026-10-31 (~16 tháng): Luồng Prequential / Online Learning Test
+
+aqi_pm25_thresholds:
+  good_max: 12.0
+  moderate_max: 35.4
+  sensitive_max: 55.4
+  unhealthy_max: 150.4

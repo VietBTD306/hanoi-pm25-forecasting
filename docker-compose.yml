@@ -1,0 +1,41 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: pm25_hanoi_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-pm25_root_secret}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-pm25_hanoi_db}
+      MYSQL_USER: ${MYSQL_USER:-pm25_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-pm25_password}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      # Map sang cổng 3307 trên máy host để tránh đụng cổng 3306 nếu máy Windows đã cài XAMPP/MySQL khác
+      - "${MYSQL_PORT:-3307}:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+07:00
+    volumes:
+      - pm25_mysql_data:/var/lib/mysql
+      - ./docker/init_mysql.sql:/docker-entrypoint-initdb.d/01_init_mysql.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-pm25_root_secret}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  adminer:
+    image: adminer:latest
+    container_name: pm25_hanoi_adminer
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+
+volumes:
+  pm25_mysql_data:

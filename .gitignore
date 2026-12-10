@@ -1,0 +1,28 @@
+# Python & Virtualenv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+
+# Environment secrets
+.env
+
+# Local Data & Artifacts
+data/raw/
+data/processed/
+mlruns/
+mlartifacts/
+checkpoints/
+*.db
+*.sqlite3
+
+# IDE & Internal Hooks
+.vscode/
+.idea/
+.github/modernize/
