@@ -1,0 +1,48 @@
+{
+  "dataset_id": "hanoi_pm25_track_a_v1",
+  "description": "Frozen Hanoi Center hourly PM2.5 + auxiliary pollutants (CAMS) + ERA5 meteorology + Historical Weather Forecasts",
+  "station": {
+    "id": "hanoi_center",
+    "lat": 21.0285,
+    "lon": 105.8542,
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "date_range": {
+    "start": "2023-01-01 00:00:00",
+    "end": "2026-10-31 23:00:00",
+    "freq": "1h"
+  },
+  "files": {
+    "hanoi_observations.parquet": {
+      "rows": 33600,
+      "cols": [
+        "pm2_5",
+        "pm10",
+        "no2",
+        "co",
+        "o3",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "surface_pressure",
+        "precipitation",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "boundary_layer_height"
+      ],
+      "sha256": "1aece49701d5c2999ae2d470de0a8581b896629614564fd2e7a98ed8b4d82f2a"
+    },
+    "hanoi_weather_forecasts.parquet": {
+      "rows": 33600,
+      "cols": [
+        "forecast_temperature_2m",
+        "forecast_relative_humidity_2m",
+        "forecast_surface_pressure",
+        "forecast_precipitation",
+        "forecast_wind_speed_10m",
+        "forecast_wind_direction_10m",
+        "forecast_boundary_layer_height"
+      ],
+      "sha256": "b4fe8aad2279385452b0044677d5e0ab19bc8956ab6ec97125d2e0a3d07896b6"
+    }
+  }
+}

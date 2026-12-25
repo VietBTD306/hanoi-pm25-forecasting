@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from pm25_hanoi.ingestion.open_meteo_client import align_hourly_grid
+from pm25_hanoi.data.dataset import align_hourly_grid
 
 
 class CausalTimeSeriesImputer:

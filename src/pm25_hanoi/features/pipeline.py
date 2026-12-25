@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 
 from pm25_hanoi.config import BaseProjectConfig, FeatureConfig
+from pm25_hanoi.data.dataset import aggregate_hourly_to_daily, align_hourly_grid
 from pm25_hanoi.features.engineering import TimeSeriesFeatureBuilder
 from pm25_hanoi.features.imputer import CausalTimeSeriesImputer
 from pm25_hanoi.features.scaler import CausalFeatureScaler
-from pm25_hanoi.ingestion.open_meteo_client import align_hourly_grid
-from pm25_hanoi.ingestion.scheduler import aggregate_hourly_to_daily
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -106,6 +108,7 @@ class LeakFreeFeatureStore:
         horizon: int | None = None,
         weather_forecasts_df: pd.DataFrame | None = None,
         future_key_horizons: list[int] | None = None,
+        include_future_weather: bool = True,
     ) -> SplitBundle:
         """Xây dựng gói dữ liệu nhánh Ngắn hạn (1h) cho H=24h hoặc mở rộng H=72h."""
         h_steps = int(horizon or self.horizon)
@@ -132,7 +135,13 @@ class LeakFreeFeatureStore:
 
         # 2. Sinh đặc trưng Tabular 2D, Sequence 3D và (tùy chọn) Known-Future Weather Forecasts
         x_tab_raw = self.builder.transform_tabular_features(imputed_all)
-        if weather_forecasts_df is not None and not weather_forecasts_df.empty:
+        if include_future_weather and weather_forecasts_df is not None and not weather_forecasts_df.empty:
+            if h_steps > 24:
+                logger.warning(
+                    "Horizon H=%dh > 24h với Historical Weather Forecast (stitched short-lead): "
+                    "cần báo cáo rõ giả định short-lead NWP hoặc chạy kèm Ablation Past-Only.",
+                    h_steps,
+                )
             fut_keys = future_key_horizons or (
                 self.base_cfg.forecast.extended_key_horizons
                 if h_steps > 24
@@ -144,7 +153,8 @@ class LeakFreeFeatureStore:
             x_tab_raw = pd.concat([x_tab_raw, fut_wx], axis=1)
 
         seq_frame_raw = self.builder.build_sequence_base_frame(imputed_all)
-        y_targets = self.builder.build_targets(imputed_all, horizon=h_steps)
+        # QUAN TRỌNG: Xây nhãn y từ dữ liệu GỐC (chưa impute) để không bao giờ đánh giá trên nhãn giả
+        y_targets = self.builder.build_targets(aligned, horizon=h_steps)
 
         # 3. Xác định mốc gốc hợp lệ (đủ lookback & không NaN)
         warmup_hours = max(self.builder.max_lookback_hours, sequence_lookback - 1)

@@ -1,0 +1,178 @@
+\chapter{Thực nghiệm Đánh giá, Chẩn đoán Phần dư \& Phân tích Kết quả}
+\chaptermark{Thực nghiệm \& Chẩn đoán phần dư}
+\label{chap:results}
+
+Chương này trình bày hệ thống thước đo đánh giá tinh gọn, kết quả thực nghiệm của $7$ mô hình thuộc $4$ nhóm trên tập kiểm thử $12$ tháng ($364$ gốc không chồng lấp, $8.736$ giờ dự báo phủ trọn $4$ mùa), kiểm định so sánh sai số \textbf{Diebold--Mariano} và chẩn đoán phần dư hậu mô hình (\textbf{Ljung--Box} và \textbf{Shapiro--Wilk}).
+
+% =====================================================================
+\section{Hệ thống Thước đo Cốt lõi}
+\label{sec:metrics_math}
+
+Gọi $y_{i,h}$ và $\hat{y}_{i,h}$ là giá trị thực đo và dự báo tại gốc kiểm thử thứ $i \in \{1, \dots, 364\}$ và bước chân trời $h \in \{1, \dots, 24\}$, tổng cộng $N_{\text{eval}} = 8.736$ điểm giờ. Để đánh giá cô đọng, trực quan và tránh trùng lặp giữa nhiều chỉ số phụ, báo cáo tập trung vào \textbf{4 thước đo cốt lõi quen thuộc}:
+\begin{align}
+  \mathrm{MAE} &= \frac{1}{N_{\text{eval}}} \sum_{i,h} |y_{i,h} - \hat{y}_{i,h}|, &
+  \mathrm{RMSE} &= \sqrt{\frac{1}{N_{\text{eval}}} \sum_{i,h} (y_{i,h} - \hat{y}_{i,h})^2}, \label{eq:mae_rmse} \\
+  R^2 &= 1 - \frac{\sum_{i,h}(y_{i,h} - \hat{y}_{i,h})^2}{\sum_{i,h}(y_{i,h} - \bar{y})^2}, &
+  F_1(\tau) &= \frac{2\,\mathrm{TP}}{2\,\mathrm{TP} + \mathrm{FP} + \mathrm{FN}} \quad (\tau = 55{,}4\,\mu\text{g/m}^3). \label{eq:r2_f1}
+\end{align}
+Trong đó: \textbf{MAE} đo sai số tuyệt đối trung bình trực tiếp theo đơn vị $\mu\text{g/m}^3$ và bền vững trước ngoại lai; \textbf{RMSE} phạt nặng các sai số lớn tại đỉnh ô nhiễm; \textbf{$R^2$} cho biết tỷ lệ phương sai của chuỗi thực đo được mô hình giải thích; và \textbf{$F_1$} tại ngưỡng Xấu US-EPA ($55{,}4\,\mu\text{g/m}^3$) phản ánh trực tiếp năng lực cảnh báo sự kiện ô nhiễm nguy hại. Các chỉ số bổ trợ như sMAPE, MASE hay Pinball Loss vẫn được ghi nhận trong log thực nghiệm của mã nguồn nhưng được lược bỏ khỏi bảng chính để tránh phân tán trọng tâm (vai trò so sánh với mốc Seasonal Naive của MASE đã thể hiện trực tiếp khi đặt dòng Baseline ngay trong bảng MAE/RMSE).
+
+% =====================================================================
+\section{Bảng Xếp hạng Tổng hợp và Phân tích theo Chân trời Dự báo}
+\label{sec:leaderboard}
+
+Bảng~\ref{tab:leaderboard} tổng hợp kết quả chạy thực tế của toàn bộ $7$ mô hình thuộc $4$ nhóm trên chính xác cùng tập kiểm thử $12$ tháng (\texttt{2025-11-01} $\to$ \texttt{2026-10-31}), chế độ \textbf{past-only covariates} nghiêm ngặt.
+
+\begin{table}[H]
+  \centering
+  \caption{Bảng xếp hạng tổng hợp $7$ mô hình ($4$ nhóm) trên tập Test $12$ tháng ($364$ gốc $= 8.736$ giờ, Past-Only Covariates, $H=24\text{h}$). Giá trị tốt nhất ở mỗi cột được \textbf{in đậm}.}
+  \label{tab:leaderboard}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l l r r r r r r r r r@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{Nhóm} & \textbf{MAE} & \textbf{RMSE} & \textbf{$R^2$} & \textbf{MAE$_{1}$} & \textbf{MAE$_{6}$} & \textbf{MAE$_{12}$} & \textbf{MAE$_{24}$} & \textbf{F1$_{55.4}$} & \textbf{Train (s)} \\
+    \midrule
+    \textbf{PatchTST} & Transformer & \textbf{14{,}03} & \textbf{20{,}39} & \textbf{0{,}561} & $4{,}33$ & \textbf{14{,}28} & $11{,}92$ & $22{,}77$ & \textbf{0{,}731} & $38{,}2$ \\
+    \textbf{LightGBM (Direct)} & ML (GBDT) & $14{,}12$ & $20{,}89$ & $0{,}540$ & $3{,}71$ & $15{,}48$ & \textbf{10{,}99} & \textbf{22{,}30} & $0{,}724$ & $89{,}0$ \\
+    \textbf{Chronos-T5-Tiny (ZS)} & Foundation & $15{,}27$ & $22{,}73$ & $0{,}455$ & \textbf{3{,}70} & $14{,}92$ & $13{,}11$ & $24{,}58$ & $0{,}697$ & $0{,}0$ \\
+    \textbf{iTransformer} & Transformer & $15{,}33$ & $22{,}06$ & $0{,}487$ & $7{,}27$ & $16{,}47$ & $11{,}70$ & $23{,}42$ & $0{,}698$ & $33{,}1$ \\
+    \midrule
+    Seasonal Naive (24h) & Baseline & $19{,}12$ & $27{,}66$ & $0{,}193$ & $25{,}13$ & $23{,}07$ & $11{,}91$ & $25{,}53$ & $0{,}636$ & $0{,}0$ \\
+    Moving Avg (24h) & Baseline & $20{,}21$ & $28{,}13$ & $0{,}166$ & $19{,}09$ & $18{,}18$ & $20{,}00$ & $25{,}93$ & $0{,}573$ & $0{,}0$ \\
+    Naive (Persistence) & Baseline & $23{,}52$ & $34{,}68$ & $-0{,}269$ & $4{,}22$ & $17{,}76$ & $32{,}37$ & $25{,}53$ & $0{,}622$ & $0{,}0$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Từ Bảng~\ref{tab:leaderboard} và đường cong sai số theo chân trời (Hình~\ref{fig:horizon_curves}), ta rút ra ba nhận xét chính:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Vượt trội rõ rệt so với nhóm Baseline:} Cả bốn mô hình học đều giảm MAE từ $19{,}8\%$ đến $26{,}6\%$ so với mốc sàn tốt nhất là Seasonal Naive ($\text{MAE}=19{,}12$, $R^2=0{,}193$, $F_1=0{,}636$). Ngay cả \textbf{Chronos-T5-Tiny Zero-Shot} (không huấn luyện trên dữ liệu Hà Nội) cũng đạt $\text{MAE}=15{,}27$ và $F_1=0{,}697$.
+  \item \textbf{Ngắn hạn ($h = 1$--$3\text{h}$):} Nhờ tự tương quan bậc 1 rất cao ($\hat{\rho}(1) = 0{,}972$), \textbf{Chronos-T5-Tiny} ($\text{MAE}_1 = 3{,}70$) và \textbf{LightGBM} ($\text{MAE}_1 = 3{,}71$) bám sát động học tức thời tốt nhất, vượt cả Naive ($4{,}22$) và PatchTST ($4{,}33$). Trong khi đó, \textbf{iTransformer} có $\text{MAE}_1 = 7{,}27$ cao hơn do phép chiếu tuyến tính nén cả $168$ giờ của từng biến thành một token làm giảm trọng số của mốc cuối cùng $t$.
+  \item \textbf{Trung hạn và Dài hạn ($h = 6$--$24\text{h}$):} Tại $h=12$, Naive tăng vọt lên $32{,}37\,\mu\text{g/m}^3$ vì lệch pha chu kỳ ngày--đêm. Trái lại, \textbf{PatchTST} và \textbf{LightGBM} khai thác đồng thời pha chu kỳ $24\text{h}$ và các biến ngoại sinh dẫn dắt (BLH, gió, $\text{NO}_2$, CO) để dẫn đầu rõ rệt; khoảng cách giữa nhóm dùng \textit{past-only covariates} (PatchTST, LightGBM) và mô hình đơn biến (Chronos-T5) mở rộng nhất ở $h \ge 12\text{h}$.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_06_horizon_error_curves.pdf}
+  \caption{Diễn biến sai số MAE và RMSE theo từng bước chân trời $h = 1, \dots, 24$ giờ của $7$ mô hình.}
+  \label{fig:horizon_curves}
+\end{figure}
+
+% =====================================================================
+\section{Phân tích theo 4 Mùa và Nghiên cứu Tình huống Đợt Ô nhiễm Cực đoan}
+\label{sec:seasonal_episode}
+
+Hình~\ref{fig:seasonal} và Hình~\ref{fig:episode} minh họa tính ổn định của các mô hình qua $4$ mùa trên tập Test $12$ tháng và trong đợt ô nhiễm đỉnh cao nhất tập Test (\texttt{2026-09-01} $\to$ \texttt{2026-09-08}, đỉnh thực đo đạt $215{,}1\,\mu\text{g/m}^3$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_07_seasonal_performance.pdf}
+  \caption{So sánh MAE và $F_1$ cảnh báo ngưỡng Xấu ($\ge 55{,}4\,\mu\text{g/m}^3$) phân rã theo $4$ mùa trên tập Test $12$ tháng.}
+  \label{fig:seasonal}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_10_episode_case_study.pdf}
+  \caption{Nghiên cứu tình huống $7$ ngày có đỉnh ô nhiễm cực đại trên tập Test ($215{,}1\,\mu\text{g/m}^3$), kèm dải phân vị $[P_{10}, P_{90}]$ của Chronos-T5-Tiny.}
+  \label{fig:episode}
+\end{figure}
+
+Phân rã theo mùa cho thấy sự bổ trợ rõ nét giữa hai mô hình dẫn đầu:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Mùa Đông (NDJ) và Mùa Hè (MJJ):} \textbf{LightGBM} đạt MAE thấp nhất ($15{,}29$ và $11{,}39$; $F_1$ mùa Đông đạt $0{,}790$) nhờ các đặc trưng vật lý ngưỡng (BLH thấp, gió mùa Đông Bắc, lượng mưa rửa trôi).
+  \item \textbf{Mùa Xuân (FMA) và Mùa Thu (ASO -- giao mùa):} \textbf{PatchTST} vượt lên dẫn đầu ($\text{MAE} = 14{,}54$ mùa Xuân và $13{,}90$ mùa Thu; $F_1$ mùa Xuân $0{,}720$ so với $0{,}662$ của LightGBM) nhờ lớp chuẩn hóa thích nghi RevIN kiểm soát tốt dịch chuyển mức nền giao mùa và các đỉnh cực đoan.
+\end{itemize}
+
+% =====================================================================
+\section{Kiểm định So sánh Sai số Diebold--Mariano}
+\label{sec:dm_test}
+
+Để kiểm tra xem chênh lệch MAE giữa hai mô hình $A$ và $B$ có thực sự mang ý nghĩa thống kê hay chỉ do dao động mẫu, ta sử dụng kiểm định \textbf{Diebold--Mariano} \citep{diebold1995comparing}. Về bản chất, đây là phép mở rộng tự nhiên của \textbf{kiểm định $t$ ghép cặp} (\textit{paired $t$-test}) cho chuỗi thời gian có sai số tự tương quan. Định nghĩa chuỗi hiệu sai số tuyệt đối $d_t = |e_{A,t}| - |e_{B,t}|$:
+\begin{equation}
+  H_0: \mathbb{E}[d_t] = 0 \quad (\text{hai mô hình có MAE tương đương}), \qquad
+  H_1: \mathbb{E}[d_t] \neq 0.
+\end{equation}
+Thống kê kiểm định chuẩn hóa hiệu trung bình $\bar{d}$ theo sai số chuẩn có tính đến tự tương quan của sai số đa bước ($H=24\text{h}$):
+\begin{equation}
+  \label{eq:dm_simple}
+  \mathrm{DM} = \frac{\bar{d}}{\widehat{\mathrm{SE}}(\bar{d})}.
+\end{equation}
+Nếu $\mathrm{DM} < 0$ và $p\text{-value} < 0{,}05$, mô hình $A$ có sai số thấp hơn mô hình $B$ một cách có ý nghĩa thống kê (và ngược lại khi $\mathrm{DM} > 0$). Trong mã nguồn thực nghiệm, phương sai $\widehat{\mathrm{SE}}(\bar{d})$ được ước lượng theo chuẩn Newey--West kèm hiệu chỉnh mẫu nhỏ \citep{harvey1997testing}.
+
+\begin{table}[H]
+  \centering
+  \caption{Kết quả kiểm định Diebold--Mariano (hàm mất mát MAE) cho $7$ cặp so sánh trọng tâm.}
+  \label{tab:dm_key}
+  \small
+  \begin{tabular}{@{}l r r l@{}}
+    \toprule
+    \textbf{Cặp so sánh ($A$ vs. $B$)} & \textbf{DM Stat} & \textbf{$p$-value} & \textbf{Kết luận ($\alpha = 0{,}05$)} \\
+    \midrule
+    PatchTST vs. Seasonal Naive  & $-10{,}54$ & $7{,}70\times 10^{-26}$ & PatchTST tốt hơn có ý nghĩa \\
+    LightGBM vs. Seasonal Naive  & $-9{,}50$  & $2{,}54\times 10^{-21}$ & LightGBM tốt hơn có ý nghĩa \\
+    Chronos vs. Seasonal Naive   & $-8{,}52$  & $1{,}94\times 10^{-17}$ & Chronos tốt hơn có ý nghĩa \\
+    \midrule
+    PatchTST vs. Chronos         & $-3{,}90$  & $9{,}87\times 10^{-5}$  & \textbf{PatchTST tốt hơn có ý nghĩa} \\
+    LightGBM vs. Chronos         & $-3{,}23$  & $1{,}25\times 10^{-3}$  & \textbf{LightGBM tốt hơn có ý nghĩa} \\
+    PatchTST vs. iTransformer    & $-5{,}37$  & $8{,}02\times 10^{-8}$  & \textbf{PatchTST tốt hơn có ý nghĩa} \\
+    \midrule
+    PatchTST vs. LightGBM        & $-0{,}35$  & $0{,}726$               & \textbf{Không khác biệt có ý nghĩa} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Bảng~\ref{tab:dm_key} xác nhận hai kết luận thống kê rõ ràng: (i) cả \textbf{PatchTST} và \textbf{LightGBM} đều vượt \textbf{Seasonal Naive}, \textbf{Chronos-T5-Tiny Zero-Shot} và \textbf{iTransformer} một cách có ý nghĩa thống kê ($p < 0{,}002$); (ii) tuy nhiên, chênh lệch $0{,}08\,\mu\text{g/m}^3$ giữa \textbf{PatchTST} ($14{,}03$) và \textbf{LightGBM} ($14{,}12$) \textbf{không có ý nghĩa thống kê} ($p = 0{,}726 > 0{,}05$), cho thấy hai mô hình đồng hạng nhất về sai số tổng thể.
+
+% =====================================================================
+\section{Chẩn đoán Phần dư Hậu Mô hình (Ljung--Box \& Shapiro--Wilk)}
+\label{sec:residual_diag}
+
+Để kiểm tra xem mô hình tốt nhất đã khai thác hết thông tin cấu trúc của chuỗi hay chưa, ta thực hiện hai kiểm định chẩn đoán cốt lõi trên chuỗi phần dư $1$-bước không chồng lấp ($e_i = y_{i,1} - \hat{y}_{i,1}$, $N=364$):
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Kiểm định Ljung--Box} \citep{ljung1978measure} tại độ trễ $m=24$: kiểm tra giả thuyết không $H_0$ rằng phần dư không còn tự tương quan (tiệm cận nhiễu trắng) thông qua thống kê:
+  \begin{equation}
+    \label{eq:ljung_box}
+    Q(m) = N(N + 2) \sum_{k=1}^{m} \frac{\hat{\rho}(k)^2}{N - k} \;\xrightarrow{d}\; \chi^2_{m}.
+  \end{equation}
+  \item \textbf{Kiểm định Shapiro--Wilk} \citep{shapiro1965analysis}: kiểm tra giả thuyết không $H_0$ rằng phần dư tuân theo phân phối Chuẩn thông qua thống kê:
+  \begin{equation}
+    \label{eq:sw}
+    W = \frac{\left(\sum_{i=1}^{n} a_i e_{(i)}\right)^2}{\sum_{i=1}^{n} (e_i - \bar{e})^2} \in (0, 1],
+  \end{equation}
+  với $e_{(1)} \le \dots \le e_{(n)}$ là các thống kê thứ tự. Giá trị $W$ càng nhỏ hơn $1$ ($p < 0{,}05$) càng bác bỏ giả định phân phối Chuẩn.
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \caption{Chẩn đoán phần dư hậu mô hình trên $364$ điểm dự báo $1$-bước không chồng lấp ($h=1$).}
+  \label{tab:residual_diag}
+  \small
+  \begin{tabular}{@{}l r r r r r@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{Mean} & \textbf{Std} & \textbf{LB$_{24}$ Stat} & \textbf{LB$_{24}$ $p$-val} & \textbf{Shapiro--Wilk $p$-val} \\
+    \midrule
+    \textbf{PatchTST} & $-1{,}51$ & $6{,}45$ & $\mathbf{27{,}40}$ & $\mathbf{0{,}286}$ & $2{,}79\times 10^{-16}$ \\
+    \textbf{LightGBM (Direct)} & $+2{,}67$ & $4{,}75$ & $36{,}69$ & $0{,}047$ & $1{,}77\times 10^{-15}$ \\
+    \textbf{Chronos-T5-Tiny} & $+0{,}17$ & $6{,}00$ & $31{,}57$ & $0{,}138$ & $4{,}08\times 10^{-18}$ \\
+    \textbf{iTransformer} & $+0{,}61$ & $10{,}27$ & $35{,}43$ & $0{,}062$ & $3{,}05\times 10^{-9}$ \\
+    \midrule
+    Seasonal Naive (24h) & $+0{,}08$ & $34{,}98$ & $42{,}09$ & $0{,}013$ & $1{,}41\times 10^{-6}$ \\
+    Moving Avg (24h) & $+10{,}37$ & $25{,}98$ & $63{,}92$ & $1{,}75\times 10^{-5}$ & $8{,}19\times 10^{-12}$ \\
+    Naive (Persistence) & $-1{,}08$ & $6{,}71$ & $41{,}16$ & $0{,}016$ & $9{,}07\times 10^{-19}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig_09_residual_diagnostics.pdf}
+  \caption{Chẩn đoán phần dư bước $h=1$ của mô hình dẫn đầu \textbf{PatchTST}: (a) chuỗi phần dư theo thời gian; (b) phân phối thực nghiệm so với chuẩn; (c) đồ thị Q--Q cho thấy xuất hiện các sai số lớn đột biến; (d) đồ thị ACF xác nhận không còn tự tương quan có ý nghĩa.}
+  \label{fig:resid_diag}
+\end{figure}
+
+Từ Bảng~\ref{tab:residual_diag} và Hình~\ref{fig:resid_diag}, ta rút ra hai kết luận quan trọng:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Tính không tương quan (White Noise):} Phần dư bước $h=1$ của \textbf{PatchTST} đạt $Q_{\text{LB}}(24) = 27{,}40$ ($p = 0{,}286 > 0{,}05$), không bác bỏ giả thuyết nhiễu trắng (tương tự Chronos $p=0{,}138$ và iTransformer $p=0{,}062$), trong khi toàn bộ nhóm Baseline đều bị bác bỏ ($p \le 0{,}016$). Điều này chứng tỏ PatchTST đã khai thác gần như triệt để cấu trúc tự tương quan tuyến tính ở bước $1$.
+  \item \textbf{Tính Chuẩn (Gaussianity):} Kiểm định Shapiro--Wilk bác bỏ phân phối Chuẩn ở mọi mô hình ($p < 10^{-8}$) do vẫn xuất hiện một số sai số lớn đột biến (thể hiện qua hai đầu cong trên đồ thị Q--Q, Hình~\ref{fig:resid_diag}c) bắt nguồn từ các đợt mưa lớn hoặc nghịch nhiệt bất ngờ. Vì vậy, các khoảng tin cậy dự báo nên áp dụng phương pháp phi tham số (dự báo phân vị hoặc lấy mẫu xác suất như Chronos) thay cho khoảng tin cậy Chuẩn đối xứng.
+\end{enumerate}

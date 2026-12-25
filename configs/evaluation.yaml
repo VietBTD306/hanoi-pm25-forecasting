@@ -1,0 +1,31 @@
+# Giao thức Thực nghiệm Tinh gọn (6 Mô hình Cốt lõi — Track A: Hanoi 33.600h)
+seed: 42
+horizon_hours: 24
+lookback_hours: 168
+key_steps: [1, 6, 12, 24]
+
+# 1 phép chia Strict Temporal Split duy nhất (Embargo = 24h)
+temporal_split:
+  train_end: "2024-12-31 23:00:00"    # 24 tháng (17.352 origins)
+  val_end: "2025-10-31 23:00:00"      # 10 tháng (7.272 origins)
+  test_end: "2026-10-31 23:00:00"     # 12 tháng đủ 4 mùa (8.736 origins)
+
+# 4 Chỉ số Đánh giá Chính
+metrics:
+  point: ["MAE", "RMSE", "MASE"]
+  aqi_unhealthy_threshold_ugm3: 55.4  # US-EPA Unhealthy -> tính F1
+
+# 6 Mô hình Cốt lõi (Tiến hóa từ Baseline -> ML/DL truyền thống -> SOTA 2023-2026)
+models:
+  - name: "seasonal_naive"
+    family: "baseline"
+  - name: "lightgbm"
+    family: "ml_classic"
+  - name: "lstm"
+    family: "dl_classic"
+  - name: "patchtst"
+    family: "sota_transformer"
+  - name: "itransformer"
+    family: "sota_transformer"
+  - name: "chronos2"
+    family: "sota_foundation"

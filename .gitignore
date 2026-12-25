@@ -16,11 +16,26 @@ build/
 # Local Data & Artifacts
 data/raw/
 data/processed/
+models_cache/
 mlruns/
 mlartifacts/
 checkpoints/
 *.db
 *.sqlite3
+
+# LaTeX Build Artifacts
+report/*.aux
+report/chapters/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.lof
+report/*.log
+report/*.lot
+report/*.out
+report/*.synctex.gz
+report/*.toc
 
 # IDE & Internal Hooks
 .vscode/

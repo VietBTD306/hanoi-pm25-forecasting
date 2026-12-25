@@ -1,0 +1,56 @@
+\documentclass[12pt, a4paper, oneside]{report}
+\usepackage{hust_report}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+% =====================================================================
+% TRANG BÌA CHUẨN HUST
+% =====================================================================
+\makehustcover
+  {DỰ BÁO CHUỖI THỜI GIAN NỒNG ĐỘ BỤI MỊN PM2.5 TẠI HÀ NỘI SỬ DỤNG PAST-ONLY COVARIATES}
+  {Nền tảng Toán học, Kiểm định Thống kê \& Đánh giá Thực nghiệm 4 Nhóm Mô hình (Baseline, Machine Learning, Transformer, Chronos)}
+  {Bùi Trần Đức Việt -- MSSV: 202416402}
+  {ThS. Nguyễn Duy Hiệp}
+  {Dữ liệu đóng băng Track A v1 (33.600 giờ, 2023--2026), Horizon $H=24\text{h}$}
+
+% =====================================================================
+% PHẦN MỞ ĐẦU: TÓM TẮT, MỤC LỤC, DANH MỤC HÌNH & BẢNG
+% =====================================================================
+\pagenumbering{roman}
+
+\chapter*{Tóm tắt Báo cáo}
+\addcontentsline{toc}{chapter}{Tóm tắt Báo cáo}
+Ô nhiễm bụi mịn $\text{PM}_{2.5}$ tại Hà Nội là một hiện tượng khí quyển phi tuyến, biến động mạnh theo chu kỳ ngày--đêm, chu kỳ mùa vụ năm và tương tác phức tạp với các yếu tố khí tượng (chiều cao lớp biên khí quyển, gió, độ ẩm) cũng như các khí ô nhiễm đồng phát thải ($\text{PM}_{10}, \text{NO}_2, \text{CO}, \text{O}_3$). Khác với nhiều nghiên cứu sử dụng thông tin thời tiết tương lai hoặc dữ liệu nội suy hai chiều gây rò rỉ dữ liệu (\textit{data leakage}), báo cáo này xây dựng và đánh giá toàn diện một hệ thống dự báo đa bước ($H=24$ giờ) tuân thủ tuyệt đối ràng buộc \textbf{past-only covariates}: tại mốc thời gian $t$, mọi phép tiền xử lý, biến trễ, thống kê trượt và suy luận mô hình chỉ được phép sử dụng thông tin quan trắc đến đúng thời điểm $t$.
+
+Báo cáo trình bày hệ thống hóa cơ sở toán học cùng bằng chứng thực nghiệm trên tập dữ liệu tĩnh đóng băng Track A v1 gồm $33.600$ giờ quan trắc tại trung tâm Hà Nội ($01/2023$--$10/2026$). Sau khi thiết lập nền tảng lý thuyết chuỗi thời gian (quá trình ngẫu nhiên, tính dừng mạnh/yếu, ACVF/ACF/PACF/CCF), báo cáo trình bày đầy đủ cơ sở toán học và kết quả thực tế của hệ thống kiểm định thống kê tiền mô hình hóa (\textbf{ADF}, \textbf{KPSS}, \textbf{Granger Causality}). Trên cùng một giao thức chia tập nghiêm ngặt theo thời gian có rào chắn Embargo $24\text{h}$ và lưới kiểm thử $364$ gốc không chồng lấp phủ trọn $12$ tháng ($8.736$ giờ dự báo trên $4$ mùa), bốn nhóm mô hình đại diện --- \textbf{Baseline} (Naive, Moving Average, Seasonal Naive), \textbf{Machine Learning} (LightGBM Direct), \textbf{Transformer} (PatchTST, iTransformer) và \textbf{Time Series Foundation Model} (Chronos-T5-Tiny Zero-Shot) --- được so sánh đồng nhất qua các độ đo cốt lõi (\textbf{MAE}, \textbf{RMSE}, $R^2$, $F_1$ tại ngưỡng Xấu $\ge 55{,}4\,\mu\text{g/m}^3$), kiểm định so sánh sai số \textbf{Diebold--Mariano} và chẩn đoán phần dư hậu mô hình (\textbf{Ljung--Box}, \textbf{Shapiro--Wilk}).
+
+\tableofcontents
+\clearpage
+\listoffigures
+\addcontentsline{toc}{chapter}{Danh mục Hình vẽ}
+\clearpage
+\listoftables
+\addcontentsline{toc}{chapter}{Danh mục Bảng biểu}
+\clearpage
+
+% =====================================================================
+% NỘI DUNG CHÍNH
+% =====================================================================
+\pagenumbering{arabic}
+
+\include{chapters/chap1_problem_theory}
+\include{chapters/chap2_eda_stat_tests}
+\include{chapters/chap3_models_math}
+\include{chapters/chap4_experiments_diagnostics}
+\include{chapters/chap5_conclusion}
+
+% =====================================================================
+% TÀI LIỆU THAM KHẢO
+% =====================================================================
+\bibliographystyle{plain}
+\bibliography{references}
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+
+\end{document}

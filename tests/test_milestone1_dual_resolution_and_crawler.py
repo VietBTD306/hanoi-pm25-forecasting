@@ -9,11 +9,10 @@ import pandas as pd
 import pytest
 
 from pm25_hanoi.config import load_base_config, load_feature_config
-from pm25_hanoi.db.repository import TimeSeriesRepository
+from pm25_hanoi.data.dataset import aggregate_hourly_to_daily
+from pm25_hanoi.data.quality_control import SpikeSafeQualityController
 from pm25_hanoi.features.imputer import CausalTimeSeriesImputer
 from pm25_hanoi.features.pipeline import LeakFreeFeatureStore
-from pm25_hanoi.ingestion.quality_control import SpikeSafeQualityController
-from pm25_hanoi.ingestion.scheduler import aggregate_hourly_to_daily
 
 
 def _make_long_synthetic_df(days: int = 220) -> pd.DataFrame:
@@ -135,35 +134,3 @@ def test_dual_resolution_daily_splits_enforce_embargo_and_zero_leakage() -> None
         d_bundle.seq_frame_scaled, d_bundle.test_origins, lookback=60
     )
     assert x_3d_daily.shape == (len(d_bundle.test_origins), 60, d_bundle.seq_frame_scaled.shape[1])
-
-
-def test_crawler_watermark_and_ground_upsert_repository() -> None:
-    """Kiểm chứng bảng crawler_runs (Watermark) và ground_observations Upsert trên SQLite in-memory."""
-    repo = TimeSeriesRepository("sqlite:///:memory:")
-    repo.init_schema()
-
-    assert repo.get_last_watermark("hourly_short_term_crawl") is None
-
-    wm1 = datetime(2026, 12, 10, 10, 0, 0)
-    repo.record_crawler_run(
-        job_name="hourly_short_term_crawl",
-        started_at=datetime(2026, 12, 10, 10, 5, 0),
-        finished_at=datetime(2026, 12, 10, 10, 5, 12),
-        watermark_at=wm1,
-        rows_written=48,
-        status="SUCCESS",
-    )
-    assert repo.get_last_watermark("hourly_short_term_crawl") == wm1
-
-    # Upsert ground_observations 2 lần cùng timestamp -> không trùng dòng
-    g_df = pd.DataFrame(
-        {"ground_pm2_5": [64.2, 71.5], "sensor_id": ["s1", "s1"], "qc_flag": ["OK", "OK"]},
-        index=pd.DatetimeIndex([datetime(2026, 12, 10, 9, 0), datetime(2026, 12, 10, 10, 0)], name="observed_at"),
-    )
-    repo.upsert_ground_observations(g_df, station_id="hanoi_center")
-    g_df.iloc[1, 0] = 75.0
-    repo.upsert_ground_observations(g_df, station_id="hanoi_center")
-
-    loaded = repo.load_ground_observations_up_to("hanoi_center", cutoff_time=datetime(2026, 12, 10, 10, 0))
-    assert len(loaded) == 2
-    assert loaded.iloc[1]["ground_pm2_5"] == pytest.approx(75.0)

@@ -1,0 +1,57 @@
+{
+  "overall": [
+    {
+      "model": "seasonal_naive_24h",
+      "family": "baseline",
+      "MAE_All": 19.11404819139194,
+      "RMSE_All": 27.661792949599416,
+      "MASE_All": 1.1793356928904126,
+      "MAE_h1": 19.11798305860806,
+      "MAE_h6": 19.11845238095238,
+      "MAE_h12": 19.111893315018314,
+      "MAE_h24": 19.115476190476194,
+      "F1_ge_55_4": 0.6354866860067455,
+      "dm_p_vs_naive": NaN,
+      "train_time_s": 0.0,
+      "infer_latency_ms": 0.0003
+    }
+  ],
+  "by_season": [
+    {
+      "model": "seasonal_naive_24h",
+      "season": "Winter (NDJ)",
+      "n_origins": 2208,
+      "MAE_All": 22.867040307971013,
+      "RMSE_All": 31.24953483953318,
+      "MASE_All": 1.4108950943264367,
+      "F1_ge_55_4": 0.6976408975159757
+    },
+    {
+      "model": "seasonal_naive_24h",
+      "season": "Spring (FMA)",
+      "n_origins": 2136,
+      "MAE_All": 20.88409605181024,
+      "RMSE_All": 28.477606638569736,
+      "MASE_All": 1.2885475458172932,
+      "F1_ge_55_4": 0.6186666666666667
+    },
+    {
+      "model": "seasonal_naive_24h",
+      "season": "Summer (MJJ)",
+      "n_origins": 2208,
+      "MAE_All": 16.391043931159423,
+      "RMSE_All": 24.450787712803244,
+      "MASE_All": 1.011326483965686,
+      "F1_ge_55_4": 0.488360062079669
+    },
+    {
+      "model": "seasonal_naive_24h",
+      "season": "Autumn (ASO)",
+      "n_origins": 2184,
+      "MAE_All": 16.341596077533577,
+      "RMSE_All": 25.99756560657072,
+      "MASE_All": 1.008275554192262,
+      "F1_ge_55_4": 0.6841572052401748
+    }
+  ]
+}

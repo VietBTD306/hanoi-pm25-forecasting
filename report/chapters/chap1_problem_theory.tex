@@ -1,0 +1,128 @@
+\chapter{Phát biểu Toán học Bài toán \& Nền tảng Lý thuyết Chuỗi Thời gian}
+\chaptermark{Lý thuyết Chuỗi thời gian}
+\label{chap:theory}
+
+Chương này thiết lập ngôn ngữ toán học chặt chẽ cho bài toán dự báo nồng độ bụi mịn $\text{PM}_{2.5}$ đa bước dưới ràng buộc \textbf{past-only covariates}, đồng thời hệ thống hóa các khái niệm trụ cột của lý thuyết chuỗi thời gian cổ điển và hiện đại: quá trình ngẫu nhiên, phân rã chuỗi, tính dừng mạnh/yếu và cấu trúc tự tương quan/tương quan chéo.
+
+\section{Định nghĩa Quá trình Ngẫu nhiên và Phát biểu Bài toán Dự báo}
+
+\subsection{Quá trình ngẫu nhiên (Stochastic Process) và Hiện thực hóa}
+
+\begin{definition}[Quá trình ngẫu nhiên rời rạc]
+  Cho một không gian xác suất $(\Omega, \mathcal{F}, \mathbb{P})$ và tập chỉ số thời gian rời rạc $\mathcal{T} = \{1, 2, \dots, T\} \subset \mathbb{Z}$. Một \textbf{quá trình ngẫu nhiên} (stochastic process) là một họ các biến ngẫu nhiên $\{Y_t(\omega)\}_{t \in \mathcal{T}}$ được đánh chỉ số theo thời gian. Một \textbf{chuỗi thời gian} (time series) quan sát được $\{y_1, y_2, \dots, y_T\}$ là một \textit{hiện thực hóa} (realization) duy nhất của quá trình ngẫu nhiên đó ứng với một $\omega \in \Omega$ cố định \citep{box2015time}.
+\end{definition}
+
+Trong bài toán quan trắc chất lượng không khí tại Hà Nội, tại mỗi mốc giờ $t \in \mathcal{T}$, hệ thống ghi nhận đồng thời:
+\begin{itemize}[leftmargin=1.5em]
+  \item Biến mục tiêu vô hướng $Y_t \in \mathbb{R}_{+}$: nồng độ bụi mịn $\text{PM}_{2.5}$ ($\mu\text{g/m}^3$) tại giờ $t$.
+  \item Vector biến ngoại sinh $X_t \in \mathbb{R}^{d}$ ($d=11$ biến gốc): gồm $4$ khí ô nhiễm phụ trợ ($\text{PM}_{10}, \text{NO}_2, \text{CO}, \text{O}_3$) và $7$ đại lượng khí tượng (nhiệt độ $2\text{m}$, độ ẩm tương đối $2\text{m}$, áp suất bề mặt, lượng mưa, tốc độ gió $10\text{m}$, hướng gió $10\text{m}$ và chiều cao lớp biên khí quyển \textit{Boundary Layer Height -- BLH}).
+\end{itemize}
+
+\subsection{Bài toán dự báo đa bước với ràng buộc Past-Only Covariates}
+
+Tại thời điểm phát dự báo (forecast origin) $t$, mục tiêu là xây dựng một hàm dự báo $f(\cdot\,; \theta)$ ánh xạ toàn bộ lịch sử quan trắc hợp lệ đến thời điểm $t$ sang vector dự báo nồng độ $\text{PM}_{2.5}$ cho $H$ bước tương lai liên tiếp ($H = 24$ giờ):
+\begin{equation}
+  \label{eq:past_only_problem}
+  \widehat{\mathbf{Y}}_{t+1:t+H} = \bigl(\hat{Y}_{t+1}, \hat{Y}_{t+2}, \dots, \hat{Y}_{t+H}\bigr)^{\top} = f\!\left(Y_{1:t},\; X_{1:t};\; \theta\right),
+\end{equation}
+trong đó $Y_{1:t} = \{Y_1, \dots, Y_t\}$ và $X_{1:t} = \{X_1, \dots, X_t\}$ đại diện cho tập thông tin nhân quả $\mathcal{F}_t = \sigma(Y_s, X_s : s \le t)$. Trong thực hành, ta giới hạn cửa sổ nhìn lại (lookback window) ở độ dài $L = 168$ giờ ($7$ ngày gần nhất), tức là sử dụng $(Y_{t-L+1:t}, X_{t-L+1:t})$ cùng các đặc trưng lịch tất định (giờ trong ngày, ngày trong tuần, ngày trong năm).
+
+Để thấy rõ bản chất nghiêm ngặt của ràng buộc này, Bảng~\ref{tab:covariate_types} phân biệt ba loại biến ngoại sinh trong bài toán dự báo chuỗi thời gian.
+
+\begin{table}[H]
+  \centering
+  \caption{Phân loại biến ngoại sinh (covariates) trong dự báo chuỗi thời gian đa bước.}
+  \label{tab:covariate_types}
+  \small
+  \begin{tabular}{@{}p{3.4cm} p{5.0cm} p{5.2cm}@{}}
+    \toprule
+    \textbf{Loại Covariate} & \textbf{Định nghĩa toán học tại gốc $t$} & \textbf{Ví dụ \& Vai trò trong bài toán $\text{PM}_{2.5}$} \\
+    \midrule
+    \textbf{Past-Only Covariates} (Historical) & Chỉ quan sát được đến $t$: $X_{1:t}$, hoàn toàn \textbf{chưa biết} $X_{t+1:t+H}$. & Thực đo $\text{PM}_{10}, \text{NO}_2, \text{CO}, \text{O}_3$, thực đo nhiệt độ, độ ẩm, gió, BLH đến giờ $t$. \\
+    \addlinespace
+    \textbf{Known Future Covariates} & Biết chắc chắn cho cả quá khứ lẫn tương lai: $Z_{1:t+H}$. & Đặc trưng lịch tất định (sóng hài Fourier giờ/năm, cuối tuần); hoặc dự báo NWP nếu có trạm phát tin. \\
+    \addlinespace
+    \textbf{Static Covariates} & Bất biến theo thời gian $S$ cho từng chuỗi. & Tọa độ trạm quan trắc ($21{,}0285^{\circ}\text{N}, 105{,}8542^{\circ}\text{E}$), địa hình lòng chảo sông Hồng. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Trong bài toán cảnh báo chất lượng không khí vận hành thực tế tại thời điểm $t$, chỉ có lịch sử quan trắc đến $t$ mới sẵn có; mọi phép tiền xử lý, nội suy, chuẩn hóa và suy luận đều phải khóa chặt điều kiện nhân quả nhằm tránh rò rỉ dữ liệu (\textit{data leakage}).
+
+\section{Mô hình Phân rã Chuỗi Thời gian}
+
+Một chuỗi thời gian quan trắc $Y_t$ thường là tổng hợp của ba thành phần cấu trúc chính: xu hướng dài hạn $T_t$ (\textit{Trend}), thành phần mùa vụ lặp lại $S_t$ (\textit{Seasonality}), và thành phần nhiễu/phần dư $R_t$ (\textit{Residual/Remainder}) \citep{hyndman2021fpp3}:
+\begin{align}
+  \text{Mô hình cộng (Additive):} \quad & Y_t = T_t + S_t + R_t, \label{eq:decomp_add} \\
+  \text{Mô hình nhân (Multiplicative):} \quad & Y_t = T_t \times S_t \times R_t \;\Longleftrightarrow\; \log Y_t = \log T_t + \log S_t + \log R_t. \label{eq:decomp_mul}
+\end{align}
+
+Mô hình cộng thích hợp khi biên độ dao động mùa vụ tương đối ổn định theo mức trung bình, trong khi mô hình nhân phù hợp khi biên độ mùa vụ tỷ lệ thuận với mức nền (ví dụ đỉnh ô nhiễm mùa Đông tăng mạnh theo biên độ tương đối). Trong dự án, ta sử dụng kỹ thuật phân rã phi tham số \textbf{STL} (\textit{Seasonal-Trend decomposition using Loess}) \citep{cleveland1990stl} với tùy chọn \texttt{robust=True} để các đỉnh ô nhiễm cực đoan ($>150\,\mu\text{g/m}^3$) không làm méo ước lượng xu hướng và mùa vụ.
+
+Để định lượng mức độ chi phối của xu hướng và mùa vụ, \citet{hyndman2021fpp3} định nghĩa hai chỉ số cường độ nằm trong $[0, 1]$:
+\begin{equation}
+  \label{eq:strength_ft_fs}
+  F_T = \max\!\left(0,\; 1 - \frac{\mathrm{Var}(R_t)}{\mathrm{Var}(T_t + R_t)}\right), \qquad
+  F_S = \max\!\left(0,\; 1 - \frac{\mathrm{Var}(R_t)}{\mathrm{Var}(S_t + R_t)}\right).
+\end{equation}
+Giá trị $F_S$ càng tiến gần $1$ chứng tỏ thành phần mùa vụ giải thích phần lớn phương sai chuỗi (và do đó các đặc trưng chu kỳ Fourier hoặc mô hình mùa vụ sẽ đóng vai trò quyết định).
+
+\section{Tính Dừng: Dừng Mạnh và Dừng Yếu}
+
+Tính dừng (\textit{stationarity}) là giả định nền tảng giúp quy luật thống kê học được từ quá khứ còn giá trị suy diễn cho tương lai.
+
+\begin{definition}[Tính dừng mạnh -- Strict Stationarity]
+  Quá trình ngẫu nhiên $\{Y_t\}$ được gọi là \textbf{dừng mạnh} nếu với mọi bộ chỉ số $(t_1, \dots, t_k)$ và mọi độ dịch thời gian $\tau \in \mathbb{Z}$, phân phối xác suất đồng thời của $(Y_{t_1}, \dots, Y_{t_k})$ hoàn toàn trùng khớp với phân phối của $(Y_{t_1+\tau}, \dots, Y_{t_k+\tau})$:
+  \begin{equation}
+    F_{Y_{t_1}, \dots, Y_{t_k}}(y_1, \dots, y_k) = F_{Y_{t_1+\tau}, \dots, Y_{t_k+\tau}}(y_1, \dots, y_k).
+  \end{equation}
+\end{definition}
+
+Vì việc kiểm chứng phân phối đồng thời mọi bậc trên dữ liệu thực tế là bất khả thi, thống kê chuỗi thời gian tập trung vào điều kiện nhẹ hơn là tính dừng bậc hai.
+
+\begin{definition}[Tính dừng yếu -- Weak / Covariance Stationarity]
+  Quá trình $\{Y_t\}$ với $\mathbb{E}[Y_t^2] < \infty$ được gọi là \textbf{dừng yếu} nếu thỏa mãn đồng thời ba điều kiện:
+  \begin{enumerate}[leftmargin=1.8em]
+    \item Kỳ vọng không đổi theo thời gian: $\mathbb{E}[Y_t] = \mu$, $\forall t \in \mathcal{T}$.
+    \item Phương sai hữu hạn và không đổi: $\mathrm{Var}(Y_t) = \sigma^2 < \infty$, $\forall t \in \mathcal{T}$.
+    \item Hiệp phương sai giữa hai thời điểm chỉ phụ thuộc vào độ trễ $k = |t - s|$:
+    \begin{equation}
+      \mathrm{Cov}(Y_t, Y_{t-k}) = \gamma(k), \qquad \forall t, k \in \mathbb{Z}.
+    \end{equation}
+  \end{enumerate}
+\end{definition}
+
+Trường hợp đặc biệt quan trọng nhất của quá trình dừng yếu là \textbf{nhiễu trắng} (\textit{white noise}) $\{\varepsilon_t\} \sim \mathrm{WN}(0, \sigma^2)$, thỏa mãn $\mathbb{E}[\varepsilon_t] = 0$, $\mathrm{Var}(\varepsilon_t) = \sigma^2$ và $\gamma(k) = 0$ với mọi $k \neq 0$. Nếu một mô hình dự báo khai thác triệt để toàn bộ cấu trúc có thể dự đoán được của chuỗi, phần dư $e_t = Y_t - \hat{Y}_t$ phải tiệm cận nhiễu trắng. Trong dữ liệu khí quyển Hà Nội, sự dịch chuyển mức trung bình giữa các mùa (\textit{distribution shift}) đòi hỏi kiểm định tính dừng nghiêm ngặt (Chương~\ref{chap:eda}) và cơ chế chuẩn hóa thích nghi theo từng cửa sổ như RevIN (Chương~\ref{chap:models}).
+
+\section{Hàm Tự hiệp phương sai, Tự tương quan và Tương quan Chéo}
+
+Với quá trình dừng yếu $\{Y_t\}$, ta định nghĩa bốn công cụ nhận diện cấu trúc phụ thuộc tuyến tính sau đây \citep{box2015time}:
+
+\subsection{ACVF và ACF (Autocovariance \& Autocorrelation Function)}
+Hàm tự hiệp phương sai (ACVF) và hàm tự tương quan (ACF) tại độ trễ $k \ge 0$ được xác định bởi:
+\begin{equation}
+  \label{eq:acvf_acf}
+  \gamma(k) = \mathrm{Cov}(Y_t, Y_{t-k}) = \mathbb{E}\bigl[(Y_t - \mu)(Y_{t-k} - \mu)\bigr], \qquad
+  \rho(k) = \frac{\gamma(k)}{\gamma(0)} \in [-1, 1].
+\end{equation}
+Trên mẫu quan sát độ dài $N$, ước lượng mẫu của ACF là:
+\begin{equation}
+  \hat{\rho}(k) = \frac{\sum_{t=k+1}^{N} (y_t - \bar{y})(y_{t-k} - \bar{y})}{\sum_{t=1}^{N} (y_t - \bar{y})^2}.
+\end{equation}
+Dưới giả thuyết nhiễu trắng (i.i.d.), theo định lý Bartlett, $\hat{\rho}(k) \xrightarrow{d} \mathcal{N}(0, 1/N)$ với mọi $k \ge 1$; do đó dải tin cậy $95\%$ trên biểu đồ ACF là $\pm 1{,}96 / \sqrt{N}$. Một chuỗi có tính mùa vụ $m = 24\text{h}$ sẽ biểu hiện các đỉnh nhọn lặp lại tại $k = 24, 48, 72, \dots$ trên biểu đồ ACF.
+
+\subsection{PACF (Partial Autocorrelation Function)}
+ACF tại độ trễ $k$ phản ánh cả ảnh hưởng \textit{trực tiếp} lẫn \textit{gián tiếp} truyền qua các bước trung gian $Y_{t-1}, \dots, Y_{t-k+1}$. Để cô lập mối tương quan trực tiếp giữa $Y_t$ và $Y_{t-k}$ sau khi loại bỏ ảnh hưởng tuyến tính của tập trung gian, ta định nghĩa hàm tự tương quan riêng phần (PACF) $\phi_{kk}$ là hệ số cuối cùng trong hồi quy tự tương quan bậc $k$:
+\begin{equation}
+  \label{eq:pacf}
+  Y_t = \phi_{k1} Y_{t-1} + \phi_{k2} Y_{t-2} + \dots + \phi_{kk} Y_{t-k} + \varepsilon_t,
+\end{equation}
+hoặc tương đương qua hệ phương trình Yule--Walker. Trong phân tích cấu trúc, nếu ACF tắt dần theo hàm mũ/hình sin còn PACF cắt cụt sau bậc $p$, chuỗi mang đặc trưng của quá trình tự hồi quy $\mathrm{AR}(p)$; ngược lại, nếu ACF cắt cụt sau bậc $q$ còn PACF tắt dần, chuỗi mang đặc trưng của quá trình trung bình trượt $\mathrm{MA}(q)$.
+
+\subsection{CCF (Cross-Correlation Function) Nhân quả}
+Để đánh giá quan hệ dẫn dắt tuyến tính giữa biến ngoại sinh quá khứ $X_{t-k}$ ($k \ge 0$) và biến mục tiêu hiện tại $Y_t$, ta tính hàm tương quan chéo nhân quả:
+\begin{equation}
+  \label{eq:ccf}
+  \rho_{XY}(k) = \frac{\mathrm{Cov}(X_{t-k}, Y_t)}{\sqrt{\mathrm{Var}(X_{t-k})\,\mathrm{Var}(Y_t)}}, \qquad k = 0, 1, 2, \dots, K.
+\end{equation}
+Việc chỉ xét $k \ge 0$ tuân thủ chặt chẽ nguyên tắc \textbf{past-only}: ta kiểm tra xem sự thay đổi của BLH, tốc độ gió hay $\text{NO}_2$ ở $k$ giờ trước có liên hệ chặt với nồng độ $\text{PM}_{2.5}$ hiện tại hay không, từ đó lựa chọn tập độ trễ (lag) hợp lý cho mô hình học máy và độ dài cửa sổ nhìn lại $L=168\text{h}$.

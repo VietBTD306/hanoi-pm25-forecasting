@@ -1,0 +1,163 @@
+\chapter{Khám phá Dữ liệu, Tiền xử lý Chống Rò rỉ \& Kiểm định Thống kê Tiền Mô hình}
+\chaptermark{EDA \& Kiểm định tiền mô hình}
+\label{chap:eda}
+
+Chương này trình bày kết quả khám phá chuỗi thời gian (EDA) trên tập dữ liệu tĩnh đóng băng Hà Nội Track A v1, quy trình tiền xử lý nhân quả chống rò rỉ dữ liệu tuyệt đối, và đặc biệt là \textbf{nền tảng toán học cùng kết quả thực nghiệm} của hệ thống kiểm định thống kê tiền mô hình hóa (\textbf{ADF}, \textbf{KPSS}, \textbf{Ljung-Box}, \textbf{Granger Causality}).
+
+% =====================================================================
+\section{Khám phá Dữ liệu (EDA) Chuỗi Thời gian $\text{PM}_{2.5}$ Hà Nội}
+\label{sec:eda}
+
+\subsection{Tổng quan Tập dữ liệu Đóng băng và Phân bố Ngoại lai}
+Tập dữ liệu nghiên cứu (\texttt{data/frozen/v1/hanoi\_observations.parquet}, khóa kiểm toàn vẹn SHA-256) gồm $33.600$ giờ quan trắc liên tục tại trung tâm Hà Nội ($21{,}0285^{\circ}\text{N}, 105{,}8542^{\circ}\text{E}$, múi giờ \texttt{Asia/Ho\_Chi\_Minh}) từ \texttt{2023-01-01 00:00} đến \texttt{2026-10-31 23:00}, gồm biến mục tiêu $\text{PM}_{2.5}$ và $11$ biến ngoại sinh. Bảng~\ref{tab:desc_stats} tổng hợp thống kê mô tả của toàn bộ $12$ biến.
+
+\begin{table}[H]
+  \centering
+  \caption{Thống kê mô tả $12$ biến quan trắc theo giờ trên tập dữ liệu đóng băng Track A v1 ($N=33.600$ giờ).}
+  \label{tab:desc_stats}
+  \scriptsize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}l r r r r r r r r@{}}
+    \toprule
+    \textbf{Biến số} & \textbf{Khuyết (\%)} & \textbf{Mean} & \textbf{Std} & \textbf{Min} & \textbf{Q25} & \textbf{Median} & \textbf{Q75} & \textbf{Max} \\
+    \midrule
+    $\text{PM}_{2.5}$ ($\mu\text{g/m}^3$) & $0{,}0$ & $45{,}82$ & $28{,}10$ & $3{,}0$ & $26{,}4$ & $38{,}4$ & $57{,}2$ & $232{,}8$ \\
+    $\text{PM}_{10}$ ($\mu\text{g/m}^3$)  & $0{,}0$ & $55{,}71$ & $32{,}95$ & $3{,}4$ & $32{,}7$ & $47{,}0$ & $70{,}1$ & $291{,}5$ \\
+    $\text{NO}_2$ ($\mu\text{g/m}^3$)     & $0{,}0$ & $27{,}00$ & $19{,}60$ & $0{,}0$ & $12{,}6$ & $22{,}4$ & $35{,}7$ & $161{,}0$ \\
+    $\text{CO}$ ($\mu\text{g/m}^3$)       & $0{,}0$ & $713{,}10$ & $468{,}35$ & $142{,}0$ & $437{,}0$ & $582{,}0$ & $823{,}0$ & $6534{,}0$ \\
+    $\text{O}_3$ ($\mu\text{g/m}^3$)      & $0{,}0$ & $77{,}42$ & $56{,}94$ & $0{,}0$ & $37{,}0$ & $60{,}0$ & $105{,}0$ & $391{,}0$ \\
+    Nhiệt độ $2\text{m}$ ($^{\circ}\text{C}$) & $0{,}0$ & $24{,}69$ & $5{,}38$ & $6{,}7$ & $21{,}2$ & $25{,}6$ & $28{,}4$ & $40{,}2$ \\
+    Độ ẩm $2\text{m}$ (\%)                & $0{,}0$ & $79{,}21$ & $14{,}58$ & $21{,}0$ & $69{,}0$ & $82{,}0$ & $92{,}0$ & $100{,}0$ \\
+    Áp suất bề mặt (hPa)                  & $0{,}0$ & $1008{,}58$ & $7{,}40$ & $979{,}9$ & $1002{,}5$ & $1008{,}0$ & $1014{,}2$ & $1032{,}2$ \\
+    Lượng mưa (mm/h)                      & $0{,}0$ & $0{,}26$ & $1{,}08$ & $0{,}0$ & $0{,}0$ & $0{,}0$ & $0{,}1$ & $28{,}8$ \\
+    Tốc độ gió $10\text{m}$ (km/h)        & $0{,}0$ & $9{,}05$ & $4{,}63$ & $0{,}0$ & $5{,}5$ & $8{,}6$ & $12{,}1$ & $62{,}4$ \\
+    Hướng gió $10\text{m}$ ($^{\circ}$)   & $0{,}0$ & $142{,}20$ & $95{,}51$ & $1{,}0$ & $71{,}0$ & $135{,}0$ & $169{,}0$ & $360{,}0$ \\
+    Chiều cao lớp biên BLH (m)            & $\mathbf{13{,}0}$ & $455{,}26$ & $375{,}94$ & $10{,}0$ & $150{,}0$ & $355{,}0$ & $675{,}0$ & $2615{,}0$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Ba đặc trưng nổi bật rút ra từ dữ liệu thô:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Phân bố tập trung ở mức trung bình--kém kèm nhiều đợt tăng vọt:} Như minh họa trực tiếp ở Hình~\ref{fig:eda_dist}a, $50\%$ số giờ có nồng độ $\text{PM}_{2.5}$ nằm trong khoảng $26{,}4$--$57{,}2\,\mu\text{g/m}^3$ (trung vị $38{,}4\,\mu\text{g/m}^3$), song thường xuyên xuất hiện các đợt ô nhiễm cao đột biến lên tới $232{,}8\,\mu\text{g/m}^3$, khiến $26{,}6\%$ số giờ vượt ngưỡng Xấu US-EPA ($\ge 55{,}4\,\mu\text{g/m}^3$).
+  \item \textbf{Dữ liệu khuyết tập trung ở BLH:} $11/12$ biến có tỷ lệ khuyết $0\%$, duy nhất \texttt{boundary\_layer\_height} khuyết đúng $13{,}0\%$ ($4.368$ giờ).
+  \item \textbf{Tính mùa vụ kép rõ nét (Hình~\ref{fig:eda_overview} và Hình~\ref{fig:eda_dist}):} Ô nhiễm đạt đỉnh vào giai đoạn Đông--Xuân (tháng 11--4, nghịch nhiệt bức xạ, lớp biên thấp) và giảm rõ rệt vào mùa Hè (tháng 5--7, đối lưu mạnh và mưa rào rửa trôi). Trong nội bộ $24$ giờ, $\text{PM}_{2.5}$ tăng cao vào đêm muộn--sáng sớm khi BLH hạ thấp và giảm vào buổi chiều khi bức xạ mặt trời đẩy cao lớp biên khuếch tán.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_01_pm25_overview_splits.pdf}
+  \caption{Diễn biến $\text{PM}_{2.5}$ trung bình ngày cùng biên độ đỉnh giờ tại Hà Nội (2023--2026) và phép chia Strict Temporal Split (Train / Val / Test 12 tháng).}
+  \label{fig:eda_overview}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_02_pm25_distribution_seasonality.pdf}
+  \caption{Khám phá cấu trúc $\text{PM}_{2.5}$: (a) phân bố nồng độ theo các vùng cảnh báo AQI; (b) chu kỳ ngày--đêm; (c) tính mùa vụ theo 12 tháng; (d) tỷ lệ khuyết dữ liệu BLH theo tháng.}
+  \label{fig:eda_dist}
+\end{figure}
+
+\subsection{Phân rã Chuỗi Thời gian STL, ACF/PACF và CCF Nhân quả}
+
+Hình~\ref{fig:eda_stl} trình bày kết quả phân rã \textbf{STL} (\texttt{period=365}, \texttt{robust=True}) trên chuỗi $\text{PM}_{2.5}$ trung bình ngày. Áp dụng công thức~\eqref{eq:strength_ft_fs}, ta thu được cường độ xu hướng $F_T = 0{,}047$ (rất thấp --- không có xu hướng tăng/giảm đơn điệu dài hạn rõ rệt trong giai đoạn 2023--2026) và cường độ mùa vụ năm $F_S = 0{,}282$ (mùa vụ năm đóng góp đáng kể, nhưng phần phương sai lớn nhất vẫn nằm ở các đợt ô nhiễm ngắn hạn vài ngày do thời tiết).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig_03_stl_decomposition.pdf}
+  \caption{Phân rã STL chuỗi $\text{PM}_{2.5}$ trung bình ngày ($F_T = 0{,}047$, $F_S = 0{,}282$).}
+  \label{fig:eda_stl}
+\end{figure}
+
+Để tránh rò rỉ dữ liệu, biểu đồ \textbf{ACF/PACF} (Hình~\ref{fig:eda_acf}) và \textbf{CCF nhân quả} (Hình~\ref{fig:eda_ccf}) chỉ được tính trên tập huấn luyện (\texttt{Train}: $17.544$ giờ, 2023--2024):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{ACF/PACF của $\text{PM}_{2.5}$:} Tự tương quan bậc 1 cực cao ($\hat{\rho}(1) = 0{,}972$), giảm dần xuống $\hat{\rho}(6) = 0{,}617$ và $\hat{\rho}(12) = 0{,}384$, nhưng \textbf{bật tăng trở lại mạnh tại $\hat{\rho}(24) = 0{,}519$} và lặp đỉnh tại $48\text{h}$ ($0{,}290$), $72\text{h}$ ($0{,}237$). Trên đồ thị PACF, các hệ số vượt ngưỡng mạnh tại $k=1$ ($+0{,}972$), $k=2$ ($-0{,}588$) và bật lại tại $k=24$ ($-0{,}147$), $k=25$ ($-0{,}169$), xác nhận cấu trúc tự hồi quy kết hợp mùa vụ $24\text{h}$.
+  \item \textbf{CCF nhân quả ($X_{t-k}$ với $Y_t$, $k \ge 0$):} Các khí đồng phát thải có tương quan dương mạnh tại $k=0$: $\text{PM}_{10}$ ($+0{,}981$), $\text{CO}$ ($+0{,}743$), $\text{NO}_2$ ($+0{,}629$). Hai yếu tố khuếch tán khí quyển có tương quan âm rõ rệt: tốc độ gió $10\text{m}$ ($r_0 = -0{,}395$, đạt cực trị $-0{,}418$ ở độ trễ $k=3\text{h}$ --- phản ánh thời gian gió quét bụi khỏi vùng lõi đô thị) và chiều cao lớp biên BLH ($r_0 = -0{,}330$). Đặc biệt, khí $\text{O}_3$ gần như không tương quan tức thời ($r_0 = +0{,}007$) nhưng đạt đỉnh $+0{,}232$ tại độ trễ $k=7\text{h}$ do chu trình phản ứng quang hóa ban ngày.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig_04_acf_pacf.pdf}
+  \caption{Hàm tự tương quan (ACF) và tự tương quan riêng phần (PACF) của $\text{PM}_{2.5}$ trên tập Train (lag $0$--$72\text{h}$).}
+  \label{fig:eda_acf}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_05_ccf_covariates.pdf}
+  \caption{Hàm tương quan chéo nhân quả $\mathrm{CCF}(X_{t-k}, Y_t)$ ($k \in [0, 48]\text{h}$) giữa $8$ biến ngoại sinh quá khứ và $\text{PM}_{2.5}$ trên tập Train.}
+  \label{fig:eda_ccf}
+\end{figure}
+
+% =====================================================================
+\section{Tiền xử lý \& Chia tập Chuẩn Past-Only Covariates (Chống Data Leakage)}
+\label{sec:preprocessing}
+
+Toàn bộ đường ống dữ liệu trong lớp \texttt{LeakFreeFeatureStore} (tệp \texttt{features/pipeline.py}) được kiểm thử tự động ($14/14$ unit tests đạt) nhằm chặn tuyệt đối $4$ nguồn rò rỉ dữ liệu phổ biến:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Spike-Safe QC:} Chỉ loại bỏ giá trị lỗi cảm biến phi vật lý ($< 0$, $> 1000\,\mu\text{g/m}^3$ hoặc đóng băng $> 12\text{h}$); tuyệt đối không dùng quy tắc IQR hay Z-score để cắt bỏ các đợt đỉnh ô nhiễm thật ($>150\,\mu\text{g/m}^3$).
+  \item \textbf{Chia tập Nghiêm ngặt theo Thời gian + Rào chắn Embargo $24\text{h}$:} Một gốc $t$ chỉ thuộc tập Train nếu $t + 24\text{h} \le \texttt{2024-12-31 23:00}$ ($17.352$ gốc); thuộc tập Val nếu $t > \texttt{train\_end}$ và $t + 24\text{h} \le \texttt{2025-10-31 23:00}$ ($7.272$ gốc); và thuộc tập Test từ \texttt{2025-11-01} đến \texttt{2026-10-31} (lưới đánh giá không chồng lấp bước nhảy $24\text{h}$ gồm $364$ gốc $= 8.736$ điểm giờ, phủ đủ $4$ mùa).
+  \item \textbf{Điền khuyết Nhân quả 3 tầng (\texttt{CausalTimeSeriesImputer}):} Với $13{,}0\%$ khuyết của BLH, chỉ điền tiến (\textit{forward-fill}) tối đa $3\text{h}$; các đoạn dài hơn dùng trung vị theo khung giờ tính \textbf{độc quyền trên tập Train} kèm cờ nhị phân \texttt{blh\_is\_missing}. Nhãn mục tiêu $Y_{t+1:t+24}$ luôn trích từ chuỗi $\text{PM}_{2.5}$ gốc, không bao giờ đánh giá trên nhãn nội suy.
+  \item \textbf{Chuẩn hóa và Tạo đặc trưng Nhân quả:} \texttt{RobustScaler} (bền vững trước các đợt giá trị tăng cao đột biến) chỉ được \texttt{fit} trên tập Train. Chế độ chỉ dùng quá khứ (\texttt{include\_future\_weather = False}) được khóa cứng cho toàn bộ thực nghiệm, tạo ra $109$ đặc trưng dạng bảng cho ML và $31$ kênh chuỗi quá khứ $L=168\text{h}$ cho Transformer.
+\end{enumerate}
+
+% =====================================================================
+\section{Kiểm định Thống kê Tiền Mô hình (Tính dừng \& Quan hệ Dẫn dắt)}
+\label{sec:stat_tests_pre}
+
+Trong phân tích chuỗi thời gian, hai kiểm định tiền mô hình trọng tâm nhằm định hướng thiết kế đặc trưng và kiến trúc là: (i) kiểm định tính dừng (\textbf{ADF + KPSS}) để phát hiện dịch chuyển mức nền theo mùa; và (ii) kiểm định quan hệ dẫn dắt (\textbf{Granger Causality}) để xác nhận các biến ngoại sinh quá khứ thực sự mang thông tin dự báo bổ sung cho $\text{PM}_{2.5}$.
+
+\subsection{Kiểm định Tính dừng Kết hợp ADF và KPSS}
+Hai kiểm định bổ trợ ngược chiều nhau được chạy đồng thời trên tập Train ($N=17.544$ giờ):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{ADF} \citep{dickey1979distribution}: đặt $H_0: \gamma = 0$ (có nghiệm đơn vị, không dừng) trong hồi quy $\Delta Y_t = \alpha + \gamma Y_{t-1} + \sum_{j=1}^p \delta_j \Delta Y_{t-j} + \varepsilon_t$; bác bỏ $H_0$ khi $p < 0{,}05$.
+  \item \textbf{KPSS} \citep{kwiatkowski1992testing}: đặt $H_0$ ngược lại là chuỗi dừng quanh mức trung bình cố định thông qua thống kê $\mathrm{LM}_{\text{KPSS}} = \frac{1}{N^2 \hat{\sigma}_{\text{LR}}^2}\sum_{t=1}^N S_t^2$ (ngưỡng tới hạn $5\%$ là $0{,}463$); bác bỏ $H_0$ khi $p < 0{,}05$.
+\end{itemize}
+Kết hợp cả hai giúp tránh sai lầm khi chỉ dùng đơn lẻ: chuỗi chỉ kết luận \textbf{dừng hoàn toàn} khi ADF bác bỏ ($p < 0{,}05$) đồng thời KPSS không bác bỏ ($p \ge 0{,}05$).
+
+\begin{table}[H]
+  \centering
+  \caption{Kết quả kiểm định tính dừng kết hợp ADF và KPSS cho $\text{PM}_{2.5}$ trên tập Train ($N=17.544$ giờ).}
+  \label{tab:adf_kpss}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l r r r r l@{}}
+    \toprule
+    \textbf{Chuỗi kiểm định} & \textbf{ADF Stat} & \textbf{ADF $p$-val} & \textbf{KPSS Stat} & \textbf{KPSS $p$-val} & \textbf{Kết luận} \\
+    \midrule
+    $\text{PM}_{2.5}$ (gốc) & $-11{,}664$ & $1{,}90\times 10^{-21}$ & $0{,}860$ & $0{,}010$ & Dịch chuyển mức mùa vụ \\
+    $\Delta \text{PM}_{2.5}$ (sai phân 1h) & $-27{,}654$ & $<10^{-30}$ & $0{,}011$ & $\ge 0{,}100$ & \textbf{Dừng (Stationary)} \\
+    $\Delta_{24} \text{PM}_{2.5}$ (sai phân 24h) & $-26{,}776$ & $<10^{-30}$ & $0{,}006$ & $\ge 0{,}100$ & \textbf{Dừng (Stationary)} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Bảng~\ref{tab:adf_kpss} cho thấy chuỗi $\text{PM}_{2.5}$ gốc (và hầu hết biến ngoại sinh, ngoại trừ tốc độ gió vốn dừng sẵn với $\text{KPSS}=0{,}399, p=0{,}078$) có hiện tượng dịch chuyển mức nền theo mùa (ADF và KPSS cùng bác bỏ $H_0$), nhưng trở nên \textbf{dừng hoàn toàn} ngay sau khi lấy sai phân bậc $1$ hoặc $24\text{h}$. Kết quả này dẫn tới ba quyết định kỹ thuật trực tiếp: (1) lấy sai phân bậc $1$ trước khi chạy kiểm định Granger; (2) bổ sung đặc trưng sai phân (\texttt{diff\_1h}, \texttt{diff\_24h}) và sóng hài Fourier cho LightGBM; và (3) tích hợp chuẩn hóa cục bộ \textbf{RevIN} vào PatchTST và iTransformer.
+
+\subsection{Kiểm định Quan hệ Dẫn dắt Granger Causality}
+Trên các chuỗi đã làm dừng bằng sai phân bậc $1$ ($\tilde{Y}_t = \Delta Y_t$, $\tilde{X}_t = \Delta X_t$), kiểm định Granger \citep{granger1969investigating} kiểm tra giả thuyết không $H_0: \beta_1 = \dots = \beta_p = 0$ (quá khứ của $X$ không mang lại thông tin dự báo bổ sung cho $Y$ ngoài quá khứ của chính $Y$) bằng thống kê $F$:
+\begin{equation}
+  \label{eq:granger_f}
+  F = \frac{(\mathrm{RSS}_R - \mathrm{RSS}_U) / p}{\mathrm{RSS}_U / (N - 2p - 1)} \;\sim\; F_{p,\; N - 2p - 1},
+\end{equation}
+trong đó $\mathrm{RSS}_R$ và $\mathrm{RSS}_U$ lần lượt là tổng bình phương phần dư của mô hình chỉ dùng quá khứ $\tilde{Y}$ và mô hình bổ sung thêm quá khứ $\tilde{X}$ đến bậc trễ $p$.
+
+\begin{table}[H]
+  \centering
+  \caption{Kết quả kiểm định Granger Causality cho $6$ biến ngoại sinh tiêu biểu lên $\text{PM}_{2.5}$ (chuỗi sai phân bậc $1$, tập Train).}
+  \label{tab:granger}
+  \small
+  \begin{tabular}{@{}l r r l@{}}
+    \toprule
+    \textbf{Biến ngoại sinh quá khứ ($\Delta X$)} & \textbf{$F$ (lag 1)} & \textbf{$F$ (lag 24)} & \textbf{Kết luận ($\alpha=0{,}05$)} \\
+    \midrule
+    $\text{CO}$ & $1030{,}16$ & $46{,}32$ & Bác bỏ $H_0$ ($p < 10^{-210}$) \\
+    $\text{NO}_2$ & $731{,}88$ & $37{,}26$ & Bác bỏ $H_0$ ($p < 10^{-155}$) \\
+    Chiều cao lớp biên BLH & $473{,}30$ & $22{,}74$ & Bác bỏ $H_0$ ($p < 10^{-95}$) \\
+    Độ ẩm tương đối $2\text{m}$ & $133{,}94$ & $14{,}11$ & Bác bỏ $H_0$ ($p < 10^{-30}$) \\
+    Tốc độ gió $10\text{m}$ & $23{,}78$ & $12{,}82$ & Bác bỏ $H_0$ ($p < 10^{-5}$) \\
+    $\text{PM}_{10}$ & $21{,}35$ & $3{,}64$ & Bác bỏ $H_0$ ($p < 10^{-5}$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Bảng~\ref{tab:granger} xác nhận các biến ngoại sinh quá khứ thực sự có năng lực dẫn dắt dự báo ($p < 10^{-5}$). Đặc biệt, dù $\text{PM}_{10}$ có tương quan đồng thời cao nhất với $\text{PM}_{2.5}$ ($r_0 = 0{,}981$), thống kê $F$ của nó lại thấp nhất ($F_1 = 21{,}35$) do trùng lặp thông tin với quá khứ $\text{PM}_{2.5}$; ngược lại $\text{CO}$, $\text{NO}_2$ và BLH mang lượng thông tin dẫn dắt mới mạnh nhất, cung cấp cơ sở thống kê trực tiếp cho bài toán dự báo dùng \textit{past-only covariates}.

@@ -36,5 +36,5 @@ cyclical:
   fourier_yearly_order: 3
 
 scaling:
-  # robust giúp giảm ảnh hưởng của các đỉnh ô nhiễm cực đoan (PM2.5 > 200 ug/m3) lên gradient của RNN/LSTM
-  method: "standard"
+  # robust giảm ảnh hưởng của phân phối lệch phải (skew=1.57, đỉnh >200 ug/m3) lên gradient Deep Learning
+  method: "robust"

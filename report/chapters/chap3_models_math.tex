@@ -1,0 +1,187 @@
+\chapter{Cơ sở Toán học của Bốn Nhóm Mô hình Dự báo}
+\chaptermark{Cơ sở Toán học Mô hình}
+\label{chap:models}
+
+Để đảm bảo so sánh công bằng và hiểu sâu cơ chế hoạt động của từng họ mô hình trên cùng bài toán dự báo đa bước $168\text{h} \to 24\text{h}$ dưới ràng buộc \textbf{past-only covariates}, chương này trình bày đầy đủ nền tảng toán học của bốn nhóm mô hình được triển khai trực tiếp trong repository: \textbf{Baseline}, \textbf{Machine Learning (LightGBM)}, \textbf{Transformer cho chuỗi thời gian (PatchTST, iTransformer)} và \textbf{Time Series Foundation Model (Chronos)}.
+
+% =====================================================================
+\section{Nhóm 1: Các Mô hình Cơ sở (Baselines)}
+\label{sec:models_baseline}
+
+Trong nghiên cứu chuỗi thời gian, các mô hình cơ sở không cần huấn luyện đóng vai trò \textbf{ngưỡng kiểm chứng tối thiểu}: bất kỳ mô hình học máy hay học sâu phức tạp nào nếu không vượt qua được Baseline một cách có ý nghĩa thống kê thì coi như chưa học được tín hiệu thực sự. Dự án triển khai ba mốc Baseline nhân quả $100\%$:
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Naive (Persistence):} Giả định trạng thái khí quyển giữ nguyên trong suốt chân trời dự báo $H=24\text{h}$:
+  \begin{equation}
+    \label{eq:naive}
+    \hat{Y}_{t+h}^{\text{Naive}} = Y_t, \qquad \forall h \in \{1, 2, \dots, H\}.
+  \end{equation}
+  Naive đặc biệt mạnh ở bước cực ngắn $h=1$ khi chuỗi có tự tương quan bậc 1 rất cao ($\hat{\rho}(1) > 0{,}95$), nhưng nhanh chóng suy giảm khi pha chu kỳ ngày--đêm thay đổi ở $h=6, 12$.
+
+  \item \textbf{Causal Moving Average ($W=24\text{h}$):} Làm mượt nhiễu ngắn hạn bằng trung bình trượt $24$ giờ gần nhất tính đến mốc $t$:
+  \begin{equation}
+    \label{eq:ma24}
+    \hat{Y}_{t+h}^{\text{MA24}} = \frac{1}{W} \sum_{j=0}^{W-1} Y_{t-j}, \qquad W = 24, \quad \forall h \in \{1, \dots, H\}.
+  \end{equation}
+
+  \item \textbf{Seasonal Naive ($m=24\text{h}$):} Khai thác trực tiếp chu kỳ ngày--đêm của hoạt động giao thông và lớp biên khí quyển bằng cách lặp lại đúng giá trị cùng khung giờ của ngày gần nhất đã quan sát:
+  \begin{equation}
+    \label{eq:snaive}
+    \hat{Y}_{t+h}^{\text{SNaive}} = Y_{t + h - k \cdot m}, \qquad k = \left\lceil \frac{h}{m} \right\rceil, \quad m = 24.
+  \end{equation}
+  Với $H=24$, công thức rút gọn thành $\hat{Y}_{t+h}^{\text{SNaive}} = Y_{t+h-24}$ (luôn đảm bảo chỉ số thời gian $t+h-24 \le t$). Seasonal Naive đồng thời là mẫu số chuẩn để định nghĩa chỉ số \textbf{MASE} \citep{hyndman2006another}.
+\end{enumerate}
+
+% =====================================================================
+\section{Nhóm 2: Học máy Dạng bảng (Tabular ML -- LightGBM)}
+\label{sec:models_ml}
+
+\subsection{Chuyển đổi bài toán Chuỗi thời gian sang Học có giám sát (Tabularization)}
+Để áp dụng các thuật toán cây quyết định tăng cường độ dốc (GBDT), ta ánh xạ lịch sử $(Y_{t-167:t}, X_{t-167:t})$ tại mỗi gốc $t$ thành một vector đặc trưng bảng $\mathbf{x}_t \in \mathbb{R}^{P}$ ($100\%$ nhân quả, chỉ dùng dữ liệu $\le t$):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Đặc trưng trễ (Lags):} $Y_{t-\ell}$ với $\ell \in \{0,1,2,3,6,12,24,48,72,168\}$; khí phụ trợ và khí tượng tại $\ell \in \{0,1,6,24\}$.
+  \item \textbf{Thống kê trượt nhân quả (Rolling \& EWMA):} Trung bình, độ lệch chuẩn, cực đại/cực tiểu trượt trên cửa sổ $W \in \{6,12,24,72,168\}$ giờ; trung bình động hàm mũ $\mathrm{EWMA}$ với nhịp $6\text{h}, 24\text{h}$; sai phân $1\text{h}$ và $24\text{h}$.
+  \item \textbf{Đặc trưng vật lý khí quyển:} Phân rã vector gió tránh đứt gãy góc $0^{\circ}/360^{\circ}$:
+  \begin{equation}
+    u_t = -v_t \sin(\theta_t), \qquad w_t = -v_t \cos(\theta_t), \qquad \mathrm{VC}_t = v_t \cdot \mathrm{BLH}_t,
+  \end{equation}
+  trong đó $\mathrm{VC}_t$ là \textit{hệ số thông gió} (\textit{ventilation coefficient}) phản ánh năng lực khuếch tán bụi của khí quyển; kèm cờ nhị phân \texttt{blh\_is\_missing} ghi nhận trạng thái khuyết BLH.
+  \item \textbf{Sóng hài Fourier tất định:} Các cặp $\bigl(\sin(2\pi k h_t/24),\allowbreak\ \cos(2\pi k h_t/24)\bigr)$ và $\bigl(\sin(2\pi k d_t/365{,}25),\allowbreak\ \cos(2\pi k d_t/365{,}25)\bigr)$ với $k \in \{1,2,3\}$.
+\end{itemize}
+
+\subsection{So sánh Chiến lược Dự báo Đa bước}
+Với bài toán dự báo $H=24$ bước, có ba chiến lược chuẩn:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Recursive (Đệ quy):} Huấn luyện duy nhất $1$ mô hình $1$-bước $\hat{Y}_{t+1} = g(\mathbf{x}_t)$, sau đó thay ngược $\hat{Y}_{t+1}$ vào làm đầu vào dự báo $t+2, \dots, t+H$. \textit{Nhược điểm nghiêm trọng trong bài toán Past-Only:} không chỉ tích lũy sai số qua $24$ bước mà còn \textbf{không thể cập nhật các biến ngoại sinh $X_{t+1}, \dots, X_{t+23}$} vì chúng không có sẵn ở tương lai.
+  \item \textbf{Direct (Trực tiếp -- lựa chọn của dự án):} Huấn luyện $H=24$ mô hình độc lập $g_1, \dots, g_{24}$, mỗi mô hình dự báo trực tiếp bước $t+h$ từ cùng vector nhân quả $\mathbf{x}_t$:
+  \begin{equation}
+    \hat{Y}_{t+h} = g_h(\mathbf{x}_t), \qquad h = 1, 2, \dots, 24.
+  \end{equation}
+  Chiến lược này miễn nhiễm hoàn toàn với tích lũy sai số đệ quy và tự động học được trọng số đặc trưng tối ưu riêng cho từng chân trời (ví dụ $g_1$ tập trung vào $Y_t, Y_{t-1}$, còn $g_{24}$ tập trung vào BLH, gió, sóng hài Fourier và $Y_{t-24}$).
+  \item \textbf{Multi-Output (Đa đầu ra):} Huấn luyện một mô hình duy nhất xuất đồng thời vector $24$ chiều $\mathbf{g}(\mathbf{x}_t) \in \mathbb{R}^{24}$ (như mạng nơ-ron/Transformer).
+\end{enumerate}
+
+\subsection{Hàm mục tiêu và Cơ chế Tối ưu của LightGBM}
+Tại mỗi chân trời $h$, LightGBM \citep{ke2017lightgbm} xây dựng tổ hợp cộng tính gồm $M$ cây quyết định hồi quy $f_m \in \mathcal{F}$:
+\begin{equation}
+  \hat{y}_i^{(M)} = \sum_{m=1}^{M} \eta \, f_m(\mathbf{x}_i),
+\end{equation}
+tối thiểu hóa hàm mục tiêu có điều chuẩn tại vòng lặp tăng cường thứ $m$:
+\begin{equation}
+  \label{eq:gbdt_obj}
+  \mathcal{L}^{(m)} = \sum_{i=1}^{N} \ell\!\left(y_i,\; \hat{y}_i^{(m-1)} + f_m(\mathbf{x}_i)\right) + \Omega(f_m), \qquad
+  \Omega(f_m) = \gamma J + \frac{1}{2}\lambda \sum_{j=1}^{J} w_j^2,
+\end{equation}
+trong đó $J$ là số lá của cây và $w_j$ là trọng số lá thứ $j$. Áp dụng khai triển Taylor bậc hai quanh $\hat{y}_i^{(m-1)}$ với đạo hàm bậc nhất $g_i = \partial_{\hat{y}} \ell(y_i, \hat{y}_i^{(m-1)})$ và bậc hai $h_i = \partial_{\hat{y}}^2 \ell(y_i, \hat{y}_i^{(m-1)})$, trọng số tối ưu trên tập mẫu $I_j$ thuộc lá $j$ và độ giảm mất mát (\textit{Split Gain}) khi tách nút $I = I_L \cup I_R$ lần lượt là:
+\begin{equation}
+  \label{eq:gbdt_gain}
+  w_j^{\star} = -\frac{\sum_{i \in I_j} g_i}{\sum_{i \in I_j} h_i + \lambda}, \qquad
+  \mathrm{Gain} = \frac{1}{2}\!\left[\frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda}\right] - \gamma,
+\end{equation}
+với $G_L = \sum_{i \in I_L} g_i$, $H_L = \sum_{i \in I_L} h_i$. Ngoài dự báo điểm ($\ell$ là L2 Loss), dự án còn huấn luyện thêm các mô hình phân vị ($\alpha \in \{0{,}1; 0{,}5; 0{,}9\}$) với hàm mất mát Pinball:
+\begin{equation}
+  \label{eq:pinball}
+  \rho_\alpha(y, \hat{y}) = \max\!\bigl(\alpha(y - \hat{y}),\; (\alpha - 1)(y - \hat{y})\bigr),
+\end{equation}
+kèm hậu xử lý sắp xếp đơn điệu (\textit{non-crossing quantiles}) đảm bảo $\hat{q}_{0{,}1} \le \hat{q}_{0{,}5} \le \hat{q}_{0{,}9}$. Cơ chế phân nhánh theo ngưỡng giúp GBDT nắm bắt hiệu quả các tương tác phi tuyến bậc cao giữa BLH, gió và độ ẩm mà không cần giả định phân phối chuẩn của đặc trưng.
+
+% =====================================================================
+\section{Nhóm 3: Kiến trúc Transformer cho Chuỗi Thời gian}
+\label{sec:models_transformer}
+
+\subsection{Scaled Dot-Product Attention, Multi-Head Attention và Positional Encoding}
+Cốt lõi của kiến trúc Transformer \citep{vaswani2017attention} là cơ chế tự chú ý (\textit{Self-Attention}) cho phép mọi phần tử (token) trong chuỗi đầu vào $\mathbf{Z} \in \mathbb{R}^{N_{\text{tok}} \times D}$ tương tác trực tiếp với nhau trong một bước duy nhất (độ dài đường truyền $O(1)$ thay vì $O(L)$ như RNN/LSTM). Với các ma trận chiếu tuyến tính $W_Q, W_K \in \mathbb{R}^{D \times d_k}$ và $W_V \in \mathbb{R}^{D \times d_v}$:
+\begin{equation}
+  \label{eq:sdpa}
+  Q = \mathbf{Z} W_Q, \quad K = \mathbf{Z} W_K, \quad V = \mathbf{Z} W_V, \qquad
+  \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{Q K^{\top}}{\sqrt{d_k}}\right) V.
+\end{equation}
+Hệ số chia $\sqrt{d_k}$ chuẩn hóa phương sai của tích vô hướng $q_i^{\top} k_j$ (vốn tăng tỷ lệ với $d_k$), tránh tình trạng hàm $\mathrm{softmax}$ bão hòa khiến đạo hàm triệt tiêu. \textbf{Multi-Head Attention} chạy song song $M$ đầu chú ý trên các không gian con trực giao để nắm bắt nhiều kiểu phụ thuộc đồng thời:
+\begin{align}
+  \label{eq:mha}
+  \mathrm{MultiHead}(\mathbf{Z}) &= \mathrm{Concat}(\mathrm{head}_1, \dots, \mathrm{head}_M)\, W_O, \\
+  \mathrm{head}_m &= \mathrm{Attention}\!\bigl(\mathbf{Z} W_Q^{(m)},\; \mathbf{Z} W_K^{(m)},\; \mathbf{Z} W_V^{(m)}\bigr). \nonumber
+\end{align}
+Vì phép tự chú ý bất biến với hoán vị thứ tự token, các mô hình chú ý theo trục thời gian cần cộng thêm \textbf{Positional Encoding} $\mathbf{P} \in \mathbb{R}^{N_{\text{tok}} \times D}$ (dạng sin--cos hoặc tham số học được) vào embedding đầu vào. Ngoài ra, để chống dịch chuyển phân phối giữa mùa Đông và mùa Hè, cả hai mô hình Transformer trong dự án đều áp dụng \textbf{RevIN} (\textit{Reversible Instance Normalization}) \citep{kim2022reversible}:
+\begin{equation}
+  \label{eq:revin}
+  \tilde{x}_{t,c} = \gamma_c \frac{x_{t,c} - \mu_c(\mathbf{x})}{\sqrt{\sigma_c^2(\mathbf{x}) + \epsilon}} + \beta_c, \qquad
+  \hat{y}_{t+h} = \left(\frac{\tilde{y}_{t+h} - \beta_0}{\gamma_0}\right)\sqrt{\sigma_0^2(\mathbf{x}) + \epsilon} + \mu_0(\mathbf{x}),
+\end{equation}
+trong đó $\mu_c(\mathbf{x}), \sigma_c^2(\mathbf{x})$ được tính hoàn toàn cục bộ trên cửa sổ quá khứ $L=168\text{h}$ của từng mẫu. Hình~\ref{fig:arch_transformer} minh họa cấu trúc khối Transformer Encoder chuẩn và cơ chế Scaled Dot-Product Attention trên từng điểm thời gian.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_arch_01_transformer_attention.pdf}
+  \caption{Kiến trúc khối Transformer Encoder cơ bản (a) và cơ chế Scaled Dot-Product / Multi-Head Self-Attention (b). Ở dạng chuẩn, mỗi bước thời gian $t$ là một token riêng lẻ dẫn đến ma trận chú ý kích thước $L \times L$ với độ phức tạp $O(L^2)$.}
+  \label{fig:arch_transformer}
+\end{figure}
+
+\subsection{Hai kiến trúc Transformer SOTA được triển khai trong Repository}
+
+\paragraph{1. PatchTST \citep{nie2023patchtst} (Chú ý theo đoạn thời gian cục bộ):}
+Thay vì đưa từng điểm giờ rời rạc làm một token (tốn độ phức tạp $O(L^2)$ và thiếu ngữ nghĩa cục bộ vì một giá trị đơn lẻ không mang thông tin xu hướng), PatchTST cắt chuỗi $\text{PM}_{2.5}$ chuẩn hóa độ dài $L=168\text{h}$ thành $N_p = \lfloor (L - P)/S \rfloor + 1 = 20$ đoạn trượt (\textit{patches}) với độ dài $P=16\text{h}$ và bước trượt $S=8\text{h}$. Mỗi patch $\mathbf{p}_j \in \mathbb{R}^{16}$ được chiếu thành token $D=64$ chiều, cộng Positional Encoding học được, đi qua $2$ tầng Pre-Norm Transformer Encoder ($4$ heads) rồi chiếu thẳng sang chân trời $H=24\text{h}$. Để khai thác past-only covariates mà không phá vỡ tính ổn định của nhánh patching, bản triển khai trong repo kết hợp thêm nhánh mã hóa tóm tắt $24\text{h}$ gần nhất của các biến khí tượng/khí phụ trợ quá khứ (Hình~\ref{fig:arch_patchtst}). Độ phức tạp chú ý giảm từ $O(L^2)$ xuống $O(N_p^2)$ (giảm hơn $70\times$ với $L=168, N_p=20$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_arch_02_patchtst_attention.pdf}
+  \caption{Kiến trúc PatchTST và cơ chế Patch-Level Attention trên bài toán $\text{PM}_{2.5}$ ($L=168\text{h} \to H=24\text{h}$). \textit{Khác biệt chính so với Transformer thường:} thay vì chú ý giữa $168$ điểm giờ đơn lẻ, PatchTST gom mỗi $16\text{h}$ thành một cụm sóng (patch) giúp giảm ma trận chú ý xuống $20\times 20$, giữ trọn hình thái chu kỳ cục bộ và dùng RevIN chống dịch chuyển mùa vụ.}
+  \label{fig:arch_patchtst}
+\end{figure}
+
+\paragraph{2. iTransformer \citep{liu2024itransformer} (Đảo trục chú ý đa biến -- Inverted Attention):}
+\citet{liu2024itransformer} chỉ ra rằng trong chuỗi thời gian đa biến, việc gộp $C$ biến khác đơn vị vật lý tại cùng một mốc giờ $t$ thành một token làm xóa nhòa đặc trưng riêng của từng chuỗi. \textbf{iTransformer} đảo ngược hoàn toàn vai trò của hai trục: toàn bộ chuỗi quá khứ $L=168\text{h}$ của mỗi biến $c \in \{1, \dots, C\}$ ($C=26$ kênh gồm $\text{PM}_{2.5}$, khí phụ trợ, khí tượng, vector gió $u/v$, cờ BLH và Fourier) được chiếu thành \textbf{một variate token} $\mathbf{h}_c^{(0)} \in \mathbb{R}^D$:
+\begin{equation}
+  \label{eq:itransformer}
+  \mathbf{h}_c^{(0)} = \mathrm{LayerNorm}\bigl(W_{\text{emb}}\, \tilde{\mathbf{x}}_{1:L, c} + \mathbf{b}_{\text{emb}}\bigr), \qquad
+  \mathbf{H}^{(l)} = \mathrm{TransformerEncoderLayer}\bigl(\mathbf{H}^{(l-1)}\bigr),
+\end{equation}
+sau đó trích xuất token của biến mục tiêu $\text{PM}_{2.5}$ (kênh $c=0$) sau $2$ tầng Encoder để dự báo đa bước $\tilde{\mathbf{y}}_{t+1:t+24} = W_{\text{head}}\,\mathbf{h}_0^{(N_{\text{lay}})} + \mathbf{b}_{\text{head}}$ rồi giải chuẩn hóa ngược qua RevIN. Độ phức tạp chú ý là $O(C^2)$, cho phép cơ chế Self-Attention học trực tiếp ma trận tương tác vật lý giữa lịch sử $7$ ngày của $\text{PM}_{2.5}$ với lịch sử $7$ ngày của BLH, độ ẩm, gió và các khí đồng phát thải. So với GBDT, hai kiến trúc Transformer tự động học biểu diễn chuỗi liên tục và dự báo đồng thời cả $24$ bước nhưng đòi hỏi cơ chế điều chuẩn chặt chẽ khi cỡ mẫu huấn luyện ở mức trung bình.
+
+% =====================================================================
+\section{Nhóm 4: Mô hình Nền tảng Chuỗi Thời gian (Chronos)}
+\label{sec:models_chronos}
+
+\textbf{Chronos} \citep{ansari2024chronos} đánh dấu bước ngoặt biến bài toán dự báo chuỗi thời gian số thực thành bài toán \textbf{mô hình hóa ngôn ngữ} (\textit{language modeling}) mà không thay đổi kiến trúc Transformer Encoder--Decoder chuẩn của mô hình ngôn ngữ lớn (họ T5). Quá trình toán học gồm ba bước chính:
+
+\subsection{Bước 1: Chuẩn hóa theo Trung bình tuyệt đối (Mean Scaling)}
+Vì các chuỗi thời gian trong tự nhiên có thang đo khác nhau hàng nhiều bậc độ lớn, Chronos chuẩn hóa từng chuỗi ngữ cảnh $\mathbf{y}_{1:L} = (y_1, \dots, y_L)$ bằng trung bình trị tuyệt đối cục bộ (chỉ dùng quá khứ):
+\begin{equation}
+  \label{eq:chronos_scale}
+  s = \frac{1}{L} \sum_{i=1}^{L} |y_i|, \qquad \tilde{y}_i = \frac{y_i}{s}, \qquad i = 1, \dots, L.
+\end{equation}
+
+\subsection{Bước 2: Lượng tử hóa (Quantization / Binning) thành Token rời rạc}
+Số thực $\tilde{y}_i \in \mathbb{R}$ được ánh xạ vào bộ từ vựng gồm $B$ bin rời rạc ($B = 4096$ trong \texttt{chronos-t5-tiny}) có tâm chia đều $c_1 < c_2 < \dots < c_B$ trong khoảng $[-15, 15]$ thông qua hàm lượng tử hóa $q(\cdot)$ và hàm giải lượng tử hóa $d(\cdot)$:
+\begin{equation}
+  \label{eq:chronos_quant}
+  q(\tilde{y}) =
+  \begin{cases}
+    1 & \text{nếu } \tilde{y} < b_1,\\
+    k & \text{nếu } b_{k-1} \le \tilde{y} < b_k,\\
+    B & \text{nếu } \tilde{y} \ge b_{B-1},
+  \end{cases}
+  \qquad d(k) = c_k,
+\end{equation}
+trong đó $b_1, \dots, b_{B-1}$ là các mốc biên nằm giữa các tâm bin liên tiếp. Cộng thêm hai token đặc biệt \texttt{PAD} và \texttt{EOS}, chuỗi thời gian trở thành một ``câu'' gồm các token rời rạc $\mathbf{z}_{1:L} = (q(\tilde{y}_1), \dots, q(\tilde{y}_L))$.
+
+\subsection{Bước 3: Huấn luyện Cross-Entropy trên T5 và Lấy mẫu Dự báo Xác suất}
+Mô hình ngôn ngữ Encoder--Decoder T5 được tiền huấn luyện trên hàng chục tỷ điểm dữ liệu chuỗi thời gian đa lĩnh vực (kết hợp tăng cường dữ liệu TSMixup và KernelSynth) bằng hàm mất mát \textbf{Cross-Entropy} phân loại đa lớp trên phân phối danh mục $p_\theta(z_{L+h} \mid \mathbf{z}_{1:L+h-1})$:
+\begin{equation}
+  \label{eq:chronos_ce}
+  \mathcal{L}_{\text{CE}}(\theta) = - \sum_{h=1}^{H+1} \sum_{k=1}^{V_{\text{ts}}} \mathbb{I}\bigl(z_{L+h} = k\bigr) \log p_\theta\!\left(z_{L+h} = k \mid \mathbf{z}_{1:L+h-1}\right).
+\end{equation}
+Khi suy luận \textbf{Zero-Shot} trên tập kiểm thử $\text{PM}_{2.5}$ Hà Nội (không huấn luyện lại bất kỳ tham số nào), Chronos lấy mẫu tự hồi quy $S = 20$ quỹ đạo tương lai $\bigl\{\mathbf{z}_{L+1:L+H}^{(r)}\bigr\}_{r=1}^{S}$ từ phân phối hậu nghiệm $p_\theta$, giải lượng tử hóa và nhân ngược hệ số thang $s$:
+\begin{equation}
+  \label{eq:chronos_sample}
+  \hat{Y}_{t+h}^{(r)} = s \cdot d\!\left(z_{L+h}^{(r)}\right), \qquad
+  \hat{Y}_{t+h}^{\text{point}} = \mathrm{Median}_{r=1..S}\!\left(\hat{Y}_{t+h}^{(r)}\right),
+\end{equation}
+đồng thời thu trực tiếp khoảng tin cậy dự báo $80\%$ qua phân vị mẫu $[\hat{Q}_{0{,}1}, \hat{Q}_{0{,}9}]$ (Hình~\ref{fig:arch_chronos}). Về đặc thù so sánh, Chronos-T5 không cần huấn luyện cục bộ và học trực tiếp phân phối đa đỉnh phi tham số qua hàm mất mát Cross-Entropy, nhưng bị giới hạn ở cấu trúc thuần đơn biến (chỉ sử dụng lịch sử $Y_{t-167:t}$, không khai thác trực tiếp các biến khí tượng và khí phụ trợ ngoại sinh). Do đó, việc đặt Chronos-T5 bên cạnh PatchTST, iTransformer và LightGBM cung cấp phép đối chứng trực tiếp để lượng hóa giá trị đóng góp của \textit{past-only covariates}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_arch_03_chronos_attention.pdf}
+  \caption{Cơ chế biểu diễn token và Encoder--Decoder Attention của Chronos. \textit{Khác biệt chính so với Transformer thường:} Chronos rời rạc hóa chuỗi số thực thành từ vựng $4.096$ token, dùng T5 Encoder--Decoder (Self-Attention hai chiều kết hợp Causal + Cross-Attention) tối ưu bằng Cross-Entropy phân loại thay vì hồi quy MSE, cho phép dự báo xác suất Zero-Shot trực tiếp qua lấy mẫu quỹ đạo.}
+  \label{fig:arch_chronos}
+\end{figure}

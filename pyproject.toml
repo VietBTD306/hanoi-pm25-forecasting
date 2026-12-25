@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pm25-hanoi"
-version = "0.1.0"
-description = "End-to-End Hanoi PM2.5 Multi-step Forecasting (24h) with Benchmarking & Online Learning"
+version = "0.2.1"
+description = "Empirical Benchmarking of SOTA Time-Series Models (PatchTST, iTransformer, Chronos-2) vs. Baselines on Hanoi PM2.5"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
@@ -14,20 +14,22 @@ dependencies = [
     "pyarrow>=16.1.0",
     "scipy>=1.13.0",
     "scikit-learn>=1.5.0",
-    "httpx>=0.27.0",
-    "tenacity>=8.3.0",
+    "statsmodels>=0.15.0",
     "pydantic>=2.7.0",
-    "pydantic-settings>=2.3.0",
     "pyyaml>=6.0.1",
-    "python-dotenv>=1.0.1",
-    "sqlalchemy>=2.0.30",
-    "pymysql>=1.1.1",
-    "cryptography>=42.0.0",
-    "ipykernel>=7.4.0",
     "matplotlib>=3.11.2",
     "seaborn>=0.13.2",
-    "statsmodels>=0.15.0",
-    "apscheduler>=3.11.3",
+    "ipykernel>=7.4.0",
+]
+
+[project.optional-dependencies]
+ml = [
+    "lightgbm>=4.5.0",
+]
+dl = [
+    "torch>=2.4.0",
+    "neuralforecast>=1.7.5",
+    "chronos-forecasting>=2.0.0",
 ]
 
 [dependency-groups]

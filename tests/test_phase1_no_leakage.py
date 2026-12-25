@@ -13,12 +13,11 @@ import pandas as pd
 import pytest
 
 from pm25_hanoi.config import load_base_config, load_feature_config
-from pm25_hanoi.db.repository import TimeSeriesRepository
+from pm25_hanoi.data.dataset import align_hourly_grid
 from pm25_hanoi.features.engineering import TimeSeriesFeatureBuilder
 from pm25_hanoi.features.imputer import CausalTimeSeriesImputer
 from pm25_hanoi.features.pipeline import LeakFreeFeatureStore
 from pm25_hanoi.features.scaler import OnlineRunningScaler
-from pm25_hanoi.ingestion.open_meteo_client import align_hourly_grid
 
 
 def _make_synthetic_hanoi_df(start: str = "2024-01-01", hours: int = 800) -> pd.DataFrame:
@@ -179,32 +178,6 @@ def test_wind_vector_continuity_across_north_360_boundary() -> None:
     assert abs(v.iloc[0] - v.iloc[1]) < 0.01
     # Gió thổi từ Bắc xuống Nam -> thành phần v (Nam -> Bắc) phải mang dấu âm
     assert v.iloc[0] < -14.9
-
-
-def test_repository_idempotent_upsert_and_point_in_time_query() -> None:
-    """Kiểm chứng Upsert không nhân đôi bản ghi và truy vấn Point-in-Time chặn dữ liệu > cutoff."""
-    repo = TimeSeriesRepository("sqlite:///:memory:")
-    repo.init_schema()
-
-    df = _make_synthetic_hanoi_df(hours=48)
-    n1 = repo.upsert_observations(df, station_id="hanoi_center", batch_size=20)
-    assert n1 == 48
-
-    # Cập nhật lại giá trị PM2.5 tại giờ thứ 10 và Upsert lần 2
-    df_updated = df.copy()
-    target_ts = df.index[10]
-    df_updated.loc[target_ts, "pm2_5"] = 188.5
-    repo.upsert_observations(df_updated.iloc[:15], station_id="hanoi_center")
-
-    full_loaded = repo.load_observations_up_to("hanoi_center")
-    assert len(full_loaded) == 48  # Không bị trùng dòng!
-    assert full_loaded.loc[target_ts, "pm2_5"] == pytest.approx(188.5)
-
-    # Truy vấn Point-in-Time tại giờ thứ 20: không được lọt bất kỳ dòng nào > index[20]
-    cutoff = df.index[20]
-    pit_loaded = repo.load_observations_up_to("hanoi_center", cutoff_time=cutoff)
-    assert len(pit_loaded) == 21
-    assert pit_loaded.index.max() == cutoff
 
 
 def test_online_running_scaler_matches_sample_mean_std() -> None:

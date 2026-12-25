@@ -1,0 +1,22 @@
+\chapter{Kết luận, Hạn chế \& Hướng Phát triển}
+\chaptermark{Kết luận \& Hướng phát triển}
+\label{chap:conclusion}
+
+\section{Tổng kết Kết quả Chính}
+
+Dự án đã hoàn thiện trọn vẹn từ dữ liệu thô đóng băng đến báo cáo học thuật có khả năng tái lập $100\%$, tuân thủ nghiêm ngặt ràng buộc \textbf{past-only covariates} và chống rò rỉ dữ liệu (\textit{data leakage}) qua bộ kiểm thử tự động ($14/14$ tests). Các đóng góp và phát hiện cốt lõi bao gồm:
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Bằng chứng thống kê định hướng thiết kế pipeline:} Kiểm định kết hợp \textbf{ADF + KPSS} phát hiện chuỗi $\text{PM}_{2.5}$ gốc rơi vào trạng thái xung đột do chuyển dịch mức theo mùa và trở nên dừng hoàn toàn sau sai phân bậc 1 hoặc $24\text{h}$. Kiểm định \textbf{Granger Causality} trên chuỗi dừng chứng minh với mức ý nghĩa cực cao ($p < 10^{-5}$) rằng toàn bộ $9$ biến ngoại sinh quá khứ --- đứng đầu là $\text{CO}$ ($F_1=1030{,}2$), $\text{NO}_2$ ($F_1=731{,}9$) và chiều cao lớp biên BLH ($F_1=473{,}3$) --- đều mang thông tin dẫn dắt thực sự cho $\text{PM}_{2.5}$.
+  \item \textbf{Hiệu năng vượt trội so với Baseline trên cả 4 nhóm mô hình:} Trên $364$ gốc kiểm thử không chồng lấp phủ trọn $12$ tháng ($8.736$ giờ dự báo), cả bốn nhóm mô hình học đều vượt mốc sàn \textbf{Seasonal Naive (24h)} ($\text{MAE} = 19{,}12$, $\text{RMSE} = 27{,}66$, $F_1 = 0{,}636$) một cách có ý nghĩa thống kê ($p < 10^{-16}$).
+  \item \textbf{Sự ngang tài giữa PatchTST và LightGBM cùng giá trị của Past-Only Covariates:} \textbf{PatchTST} ($\text{MAE} = 14{,}03$, $\text{RMSE} = 20{,}39$, $R^2 = 0{,}561$, $F_1 = 0{,}731$) và \textbf{LightGBM Direct} ($\text{MAE} = 14{,}12$, $\text{RMSE} = 20{,}89$, $R^2 = 0{,}540$, $F_1 = 0{,}724$) đồng hạng nhất về mặt thống kê theo kiểm định Diebold--Mariano ($p = 0{,}726$), đồng thời cả hai đều vượt \textbf{Chronos-T5-Tiny Zero-Shot} ($\text{MAE} = 15{,}27$) một cách có ý nghĩa thống kê ($p \le 0{,}0013$). Tuy vậy, việc Chronos-T5-Tiny chỉ với $8$ triệu tham số và không cần huấn luyện lại vẫn giảm tới $20{,}1\%$ MAE so với Seasonal Naive khẳng định tiềm năng lớn của các mô hình nền tảng chuỗi thời gian.
+  \item \textbf{Chẩn đoán phần dư minh bạch:} Phần dư bước $h=1$ của PatchTST đạt $p_{\text{LB}}(24) = 0{,}286 > 0{,}05$ (đã tiệm cận nhiễu trắng không tương quan), song kiểm định Shapiro--Wilk bác bỏ phân phối Chuẩn ($p < 10^{-8}$) do các đợt biến động khí quyển đột ngột.
+\end{enumerate}
+
+\section{Hạn chế và Hướng Phát triển}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Giới hạn vật lý của chế độ Past-Only ở chân trời dài ($h > 12\text{h}$):} Khi các đợt không khí lạnh hoặc mưa rào ập đến bất ngờ sau mốc $t$, không một mô hình \textit{past-only} nào có thể dự báo chính xác tuyệt đối nếu không có tín hiệu dự báo khí tượng số (NWP). Hướng mở rộng tự nhiên là thực hiện thí nghiệm đối chứng (\textit{ablation study}) so sánh trực tiếp \textit{Past-Only} với \textit{Known-Future NWP} (sử dụng \texttt{hanoi\_weather\_forecasts.parquet} sẵn có trong repo).
+  \item \textbf{Hiệu chỉnh khoảng tin cậy xác suất:} Để cải thiện độ phủ khoảng tin cậy trong các đợt ô nhiễm tăng vọt đột biến, có thể bổ sung kỹ thuật \textbf{Conformalized Quantile Regression (CQR)} trên tập Validation nhằm bảo chứng độ phủ xác suất hữu hạn mẫu.
+  \item \textbf{Tinh chỉnh (Fine-Tuning) Foundation Model đa biến:} Khi có tài nguyên GPU, có thể mở rộng đánh giá sang \textbf{Chronos-2} hỗ trợ trực tiếp biến ngoại sinh (\textit{native covariates}) và kết hợp tổ hợp (\textit{Ensembling}) giữa \textbf{PatchTST} (mạnh giao mùa và đỉnh cực đoan) với \textbf{LightGBM} (mạnh mùa Đông/Hè và bước cực ngắn).
+\end{itemize}

@@ -1,34 +1,34 @@
-# Hanoi PM2.5 Forecasting & Online Learning System
+# So sánh Thực nghiệm Các Mô hình SOTA Dự báo Bụi mịn PM2.5 tại Hà Nội
 
-Hệ thống dự báo nồng độ bụi mịn **PM2.5 tại Hà Nội** End-to-End (Ngắn hạn theo giờ & Dài hạn theo ngày), tích hợp pipeline thu thập dữ liệu trạm quan trắc mặt đất tự động, khung đánh giá công bằng chống Data Leakage và cơ chế **Online Learning** thích ứng **Concept Drift**.
+Nghiên cứu áp dụng các mô hình dự báo chuỗi thời gian SOTA gần đây (`PatchTST`, `iTransformer`, `Chronos-2`) vào bài toán dự báo nồng độ bụi mịn **PM2.5 Hà Nội theo giờ (24 giờ tới)** và so sánh công bằng với **Baseline** cùng các mô hình truyền thống (`LightGBM`, `LSTM`) trên cùng một bộ dữ liệu tĩnh đóng băng (**Track A — 33.600 giờ**).
 
-## 4 Nhóm Mô hình So sánh Chính thức
+## 6 Mô hình So sánh Chính thức (Cùng bài toán `168h -> 24h`)
 
-1. **Baseline:** `Seasonal Naive` (`t-24h` / `d-7`), `Dynamic Harmonic SARIMAX` (Kalman `.extend()`).
-2. **Machine Learning:** `LightGBM` & `CatBoost` (Direct Multi-Horizon + Quantile Regression `[P10, P50, P90]`).
-3. **RNN & LSTM (Deep Recurrent):** `Vanilla RNN`, `LSTM` (Point & Quantile + Stratified Replay Buffer).
-4. **Chronos (Nghiên cứu mở rộng):** `Chronos-2` (Zero-Shot + Native Covariates & Fine-Tuned).
+| Nhóm | Mô hình | Vai trò trong nghiên cứu |
+| :--- | :--- | :--- |
+| **1. Baseline** | `Seasonal Naive (24h)` | Mốc sàn bắt buộc để tính `MASE` và kiểm định thống kê. |
+| **2. ML truyền thống** | `LightGBM` *(Direct 24h)* | Đại diện Tabular ML khai thác đặc trưng vật lý (`BLH`, vector gió, Fourier, NWP). |
+| **3. DL truyền thống** | `LSTM` *(PyTorch)* | Đại diện mạng hồi quy cổ điển dùng phổ biến trong các nghiên cứu PM2.5 trước đây. |
+| **4. SOTA Transformer (2023–2024)** | `PatchTST`, `iTransformer` *(ICLR 2024)* | Đại diện Transformer chuỗi thời gian hiện đại (patching & inverted cross-variate attention). |
+| **5. SOTA Foundation Model (2025–2026)** | `Chronos-2` *(Zero-Shot, tùy chọn Fine-Tune)* | Time-Series Foundation Model mới hỗ trợ native biến khí tượng ngoại sinh. |
 
-## Khung Dự báo (Dual-Resolution)
+## Giao thức Thực nghiệm Chống Data Leakage
 
-- **Ngắn hạn (Short-term, `1h`):** Lookback `168h` (7 ngày) $\rightarrow$ Horizon `24h` chính, mở rộng `72h` (`t+1, t+6, t+12, t+24, t+48, t+72`).
-- **Dài hạn (Long-term, `1D` Daily Mean & Max):** Lookback `60 ngày` $\rightarrow$ Horizon `7 ngày` chính, mở rộng `14 ngày` kèm dải xác suất `[P10, P50, P90]`.
+- **Dữ liệu đóng băng (`data/frozen/v1/`):** `33.600` giờ Hà Nội (`2023-01-01` $\rightarrow$ `2026-10-31`, khóa SHA256), `Spike-Safe QC`, `RobustScaler`, nhãn đánh giá lấy từ `pm2_5` gốc (không impute `y`).
+- **Chia tập Strict Temporal Split (Embargo `24h`):** `Train` (`2023–2024`: `17.352`), `Val` (`01–10/2025`: `7.272`), `Test` (`11/2025–10/2026`: `8.736` — đủ 4 mùa).
+- **4 Chỉ số Chính:** `MAE`, `RMSE`, `MASE` (tổng 24h + theo mốc `t+1, 6, 12, 24`) và `F1` cảnh báo ngưỡng Xấu ($\ge 55{,}4\,\mu\text{g/m}^3$), kèm phân rã 4 mùa trên tập Test & kiểm định Diebold-Mariano với Baseline.
 
-## Tài liệu Chi tiết
-
-- Bản kế hoạch kỹ thuật & giao thức Benchmark chuẩn nghiên cứu: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
-- Bài giảng giải phẫu Phase 1 (MySQL Time-Series & Anti-Data Leakage): [docs/phase1_study_guide.md](docs/phase1_study_guide.md)
-- Notebooks EDA & Colab GPU Lab: `notebooks/01_eda_hanoi_pm25.ipynb`, `notebooks/02_colab_benchmark_and_online_training.ipynb`
-
-## Khởi chạy nhanh (Phase 1)
+## Khởi chạy nhanh
 
 ```powershell
-# 1. Cài đặt môi trường Python 3.12 qua uv
-uv sync
-
-# 2. Chạy bộ Unit Test chống Data Leakage
+# 1. Chạy bộ kiểm thử chống Data Leakage & giao thức (14/14 tests)
 .\.venv\Scripts\pytest.exe
 
-# 3. Khởi động Docker MySQL 8.0 (cổng 3307) & Adminer (cổng 8080)
-docker compose up -d
+# 2. Kiểm chứng Feature Store trên Track A đóng băng
+.\.venv\Scripts\python.exe scripts\verify_feature_store.py
+
+# 3. Chạy Benchmark trên tập Test 12 tháng
+.\.venv\Scripts\python.exe experiments\run_benchmark.py --models seasonal_naive --horizon 24
 ```
+
+Xem chi tiết kế hoạch tại [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) và slide báo cáo tại [docs/Slide_Chot_De_Tai_PM25_Hanoi.pdf](docs/Slide_Chot_De_Tai_PM25_Hanoi.pdf).

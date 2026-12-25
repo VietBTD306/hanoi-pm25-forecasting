@@ -1,0 +1,630 @@
+{
+  "n_total_hours": 33600,
+  "n_train_hours": 17544,
+  "aqi_distribution": {
+    "Good (<=12.0)": {
+      "count": 818,
+      "pct": 2.4345238095238098
+    },
+    "Moderate (12.0-35.4]": {
+      "count": 14018,
+      "pct": 41.720238095238095
+    },
+    "USG (35.4-55.4]": {
+      "count": 9837,
+      "pct": 29.276785714285715
+    },
+    "Unhealthy (55.4-150.4]": {
+      "count": 8694,
+      "pct": 25.874999999999996
+    },
+    "Very Unhealthy (>150.4)": {
+      "count": 233,
+      "pct": 0.6934523809523809
+    }
+  },
+  "stl_strength": {
+    "trend_strength_FT": 0.04731722362204893,
+    "seasonal_strength_FS": 0.28244230554081884
+  },
+  "acf_pacf_summary": {
+    "acf_lag1": 0.9722515435874868,
+    "acf_lag6": 0.617408585686467,
+    "acf_lag12": 0.38433620563044124,
+    "acf_lag24": 0.5190114848482938,
+    "acf_lag48": 0.29019449996340485,
+    "acf_lag72": 0.23660657950486197,
+    "pacf_lag1": 0.972251543587487,
+    "pacf_lag2": -0.5884727845387127,
+    "pacf_lag24": -0.146799233306955,
+    "pacf_lag25": -0.16946504469952436
+  },
+  "ccf_summary": {
+    "pm10": {
+      "corr_lag0": 0.980757625867163,
+      "best_lag": 0,
+      "best_corr": 0.980757625867163
+    },
+    "co": {
+      "corr_lag0": 0.7431541896202238,
+      "best_lag": 0,
+      "best_corr": 0.7431541896202238
+    },
+    "no2": {
+      "corr_lag0": 0.6286801950865936,
+      "best_lag": 0,
+      "best_corr": 0.6286801950865936
+    },
+    "o3": {
+      "corr_lag0": 0.007023821650198218,
+      "best_lag": 7,
+      "best_corr": 0.2316858708660739
+    },
+    "boundary_layer_height": {
+      "corr_lag0": -0.3298338628908931,
+      "best_lag": 0,
+      "best_corr": -0.3298338628908931
+    },
+    "wind_speed_10m": {
+      "corr_lag0": -0.39466182876662853,
+      "best_lag": 3,
+      "best_corr": -0.417805618734748
+    },
+    "relative_humidity_2m": {
+      "corr_lag0": 0.08130532094599224,
+      "best_lag": 32,
+      "best_corr": -0.24237117059864682
+    },
+    "temperature_2m": {
+      "corr_lag0": -0.1064877003837778,
+      "best_lag": 43,
+      "best_corr": -0.21498373613702118
+    }
+  },
+  "stationarity": [
+    {
+      "series": "pm2_5 (raw)",
+      "n_obs": 17544,
+      "adf_stat": -11.664170519019862,
+      "adf_pvalue": 1.9017139520529783e-21,
+      "adf_lags": 44,
+      "adf_crit_5pct": -2.8617051832726124,
+      "kpss_stat": 0.8598230286990798,
+      "kpss_pvalue": 0.01,
+      "kpss_lags": 71,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Difference/Trend-Stationary (Conflicting)"
+    },
+    {
+      "series": "pm2_5 (diff 1h)",
+      "n_obs": 17543,
+      "adf_stat": -27.65414781361911,
+      "adf_pvalue": 0.0,
+      "adf_lags": 44,
+      "adf_crit_5pct": -2.8617051927135266,
+      "kpss_stat": 0.010680126805906397,
+      "kpss_pvalue": 0.1,
+      "kpss_lags": 69,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Stationary"
+    },
+    {
+      "series": "pm2_5 (diff 24h)",
+      "n_obs": 17520,
+      "adf_stat": -26.776110220523442,
+      "adf_pvalue": 0.0,
+      "adf_lags": 44,
+      "adf_crit_5pct": -2.861705410152796,
+      "kpss_stat": 0.0064941310021029205,
+      "kpss_pvalue": 0.1,
+      "kpss_lags": 69,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Stationary"
+    },
+    {
+      "series": "pm10 (raw)",
+      "n_obs": 17544,
+      "adf_stat": -11.874291047630697,
+      "adf_pvalue": 6.394946332110047e-22,
+      "adf_lags": 44,
+      "adf_crit_5pct": -2.8617051832726124,
+      "kpss_stat": 1.3155869299059522,
+      "kpss_pvalue": 0.01,
+      "kpss_lags": 71,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Difference/Trend-Stationary (Conflicting)"
+    },
+    {
+      "series": "no2 (raw)",
+      "n_obs": 17544,
+      "adf_stat": -10.987843561982144,
+      "adf_pvalue": 7.183840723225212e-20,
+      "adf_lags": 44,
+      "adf_crit_5pct": -2.8617051832726124,
+      "kpss_stat": 4.280293293083079,
+      "kpss_pvalue": 0.01,
+      "kpss_lags": 57,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Difference/Trend-Stationary (Conflicting)"
+    },
+    {
+      "series": "co (raw)",
+      "n_obs": 17544,
+      "adf_stat": -11.04733471123449,
+      "adf_pvalue": 5.183404570136449e-20,
+      "adf_lags": 44,
+      "adf_crit_5pct": -2.8617051832726124,
+      "kpss_stat": 0.7460674852850554,
+      "kpss_pvalue": 0.01,
+      "kpss_lags": 65,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Difference/Trend-Stationary (Conflicting)"
+    },
+    {
+      "series": "o3 (raw)",
+      "n_obs": 17544,
+      "adf_stat": -8.70169000345224,
+      "adf_pvalue": 3.7941328900014816e-14,
+      "adf_lags": 44,
+      "adf_crit_5pct": -2.8617051832726124,
+      "kpss_stat": 1.197609623304024,
+      "kpss_pvalue": 0.01,
+      "kpss_lags": 50,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Difference/Trend-Stationary (Conflicting)"
+    },
+    {
+      "series": "boundary_layer_height (raw)",
+      "n_obs": 13176,
+      "adf_stat": -14.315771622138483,
+      "adf_pvalue": 1.1636268889875118e-26,
+      "adf_lags": 31,
+      "adf_crit_5pct": -2.8617599195340784,
+      "kpss_stat": 0.6073453655245219,
+      "kpss_pvalue": 0.02196860313413437,
+      "kpss_lags": 33,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Difference/Trend-Stationary (Conflicting)"
+    },
+    {
+      "series": "temperature_2m (raw)",
+      "n_obs": 17544,
+      "adf_stat": -4.944831281107526,
+      "adf_pvalue": 2.850438222623172e-05,
+      "adf_lags": 44,
+      "adf_crit_5pct": -2.8617051832726124,
+      "kpss_stat": 1.311810983999589,
+      "kpss_pvalue": 0.01,
+      "kpss_lags": 74,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Difference/Trend-Stationary (Conflicting)"
+    },
+    {
+      "series": "relative_humidity_2m (raw)",
+      "n_obs": 17544,
+      "adf_stat": -8.350497609506586,
+      "adf_pvalue": 3.0038178454331636e-13,
+      "adf_lags": 44,
+      "adf_crit_5pct": -2.8617051832726124,
+      "kpss_stat": 0.8438153137836909,
+      "kpss_pvalue": 0.01,
+      "kpss_lags": 64,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Difference/Trend-Stationary (Conflicting)"
+    },
+    {
+      "series": "wind_speed_10m (raw)",
+      "n_obs": 17544,
+      "adf_stat": -13.272301921553401,
+      "adf_pvalue": 7.992145596579793e-25,
+      "adf_lags": 43,
+      "adf_crit_5pct": -2.8617051738327772,
+      "kpss_stat": 0.39901839804111133,
+      "kpss_pvalue": 0.07757827670641754,
+      "kpss_lags": 69,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Stationary"
+    },
+    {
+      "series": "surface_pressure (raw)",
+      "n_obs": 17544,
+      "adf_stat": -4.7468164817927985,
+      "adf_pvalue": 6.866600965971446e-05,
+      "adf_lags": 44,
+      "adf_crit_5pct": -2.8617051832726124,
+      "kpss_stat": 1.1132202534765705,
+      "kpss_pvalue": 0.01,
+      "kpss_lags": 77,
+      "kpss_crit_5pct": 0.463,
+      "verdict": "Difference/Trend-Stationary (Conflicting)"
+    }
+  ],
+  "ljung_box_premodel": [
+    {
+      "series": "pm2_5 (raw)",
+      "lag": 6,
+      "lb_stat": 68738.27680797943,
+      "lb_pvalue": 0.0
+    },
+    {
+      "series": "pm2_5 (raw)",
+      "lag": 12,
+      "lb_stat": 91009.8639843424,
+      "lb_pvalue": 0.0
+    },
+    {
+      "series": "pm2_5 (raw)",
+      "lag": 24,
+      "lb_stat": 130122.36161663204,
+      "lb_pvalue": 0.0
+    },
+    {
+      "series": "pm2_5 (raw)",
+      "lag": 48,
+      "lb_stat": 162455.01998045156,
+      "lb_pvalue": 0.0
+    },
+    {
+      "series": "pm2_5 (raw)",
+      "lag": 168,
+      "lb_stat": 195517.5802003269,
+      "lb_pvalue": 0.0
+    },
+    {
+      "series": "pm2_5 (diff 1h)",
+      "lag": 6,
+      "lb_stat": 7616.584073732521,
+      "lb_pvalue": 0.0
+    },
+    {
+      "series": "pm2_5 (diff 1h)",
+      "lag": 12,
+      "lb_stat": 9829.525042571488,
+      "lb_pvalue": 0.0
+    },
+    {
+      "series": "pm2_5 (diff 1h)",
+      "lag": 24,
+      "lb_stat": 16068.258947729171,
+      "lb_pvalue": 0.0
+    },
+    {
+      "series": "pm2_5 (diff 1h)",
+      "lag": 48,
+      "lb_stat": 21535.429046023626,
+      "lb_pvalue": 0.0
+    },
+    {
+      "series": "pm2_5 (diff 1h)",
+      "lag": 168,
+      "lb_stat": 36894.762447246336,
+      "lb_pvalue": 0.0
+    }
+  ],
+  "granger_causality": [
+    {
+      "covariate": "pm10",
+      "lag": 1,
+      "f_stat": 21.350581570146005,
+      "p_value": 3.852264285241007e-06,
+      "df_num": 1,
+      "df_denom": 17539,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "pm10",
+      "lag": 6,
+      "f_stat": 11.49324683045686,
+      "p_value": 7.096352811035231e-13,
+      "df_num": 6,
+      "df_denom": 17524,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "pm10",
+      "lag": 12,
+      "f_stat": 10.12001178434074,
+      "p_value": 3.806356991167686e-20,
+      "df_num": 12,
+      "df_denom": 17506,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "pm10",
+      "lag": 24,
+      "f_stat": 3.6441389876328603,
+      "p_value": 4.020944768019764e-09,
+      "df_num": 24,
+      "df_denom": 17470,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "no2",
+      "lag": 1,
+      "f_stat": 731.8772865070794,
+      "p_value": 6.015556225105237e-158,
+      "df_num": 1,
+      "df_denom": 17539,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "no2",
+      "lag": 6,
+      "f_stat": 141.3677296458734,
+      "p_value": 1.1171137465124495e-175,
+      "df_num": 6,
+      "df_denom": 17524,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "no2",
+      "lag": 12,
+      "f_stat": 85.2008498680356,
+      "p_value": 3.7437033547544137e-205,
+      "df_num": 12,
+      "df_denom": 17506,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "no2",
+      "lag": 24,
+      "f_stat": 37.25989971267659,
+      "p_value": 9.001317997315449e-169,
+      "df_num": 24,
+      "df_denom": 17470,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "co",
+      "lag": 1,
+      "f_stat": 1030.1588271830888,
+      "p_value": 1.0822465272746722e-219,
+      "df_num": 1,
+      "df_denom": 17539,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "co",
+      "lag": 6,
+      "f_stat": 227.52050328851055,
+      "p_value": 7.083659085115276e-281,
+      "df_num": 6,
+      "df_denom": 17524,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "co",
+      "lag": 12,
+      "f_stat": 125.06152829465864,
+      "p_value": 2.87868027566517e-301,
+      "df_num": 12,
+      "df_denom": 17506,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "co",
+      "lag": 24,
+      "f_stat": 46.32368508567396,
+      "p_value": 1.83686487560427e-212,
+      "df_num": 24,
+      "df_denom": 17470,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "o3",
+      "lag": 1,
+      "f_stat": 57.005158499729745,
+      "p_value": 4.5596543603884345e-14,
+      "df_num": 1,
+      "df_denom": 17539,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "o3",
+      "lag": 6,
+      "f_stat": 100.32450690916568,
+      "p_value": 1.298438737866116e-124,
+      "df_num": 6,
+      "df_denom": 17524,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "o3",
+      "lag": 12,
+      "f_stat": 76.3507221603817,
+      "p_value": 1.583570802996023e-183,
+      "df_num": 12,
+      "df_denom": 17506,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "o3",
+      "lag": 24,
+      "f_stat": 28.06924581492513,
+      "p_value": 3.187226413164034e-124,
+      "df_num": 24,
+      "df_denom": 17470,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "boundary_layer_height",
+      "lag": 1,
+      "f_stat": 473.2976595860853,
+      "p_value": 3.9752470177517817e-103,
+      "df_num": 1,
+      "df_denom": 13171,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "boundary_layer_height",
+      "lag": 6,
+      "f_stat": 112.84168398683303,
+      "p_value": 2.2690009834912184e-139,
+      "df_num": 6,
+      "df_denom": 13156,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "boundary_layer_height",
+      "lag": 12,
+      "f_stat": 63.632920846775306,
+      "p_value": 3.4763480264240864e-151,
+      "df_num": 12,
+      "df_denom": 13138,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "boundary_layer_height",
+      "lag": 24,
+      "f_stat": 22.73587262986986,
+      "p_value": 8.571743085454039e-98,
+      "df_num": 24,
+      "df_denom": 13102,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "wind_speed_10m",
+      "lag": 1,
+      "f_stat": 23.780698628630798,
+      "p_value": 1.0890522690453083e-06,
+      "df_num": 1,
+      "df_denom": 17539,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "wind_speed_10m",
+      "lag": 6,
+      "f_stat": 17.29554466552155,
+      "p_value": 4.712108418147766e-20,
+      "df_num": 6,
+      "df_denom": 17524,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "wind_speed_10m",
+      "lag": 12,
+      "f_stat": 12.24355051201117,
+      "p_value": 3.1128972614469493e-25,
+      "df_num": 12,
+      "df_denom": 17506,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "wind_speed_10m",
+      "lag": 24,
+      "f_stat": 12.81936434763399,
+      "p_value": 1.5175829802439545e-50,
+      "df_num": 24,
+      "df_denom": 17470,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "relative_humidity_2m",
+      "lag": 1,
+      "f_stat": 133.94205320198103,
+      "p_value": 7.282712309733834e-31,
+      "df_num": 1,
+      "df_denom": 17539,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "relative_humidity_2m",
+      "lag": 6,
+      "f_stat": 71.16304467029069,
+      "p_value": 5.437500965965232e-88,
+      "df_num": 6,
+      "df_denom": 17524,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "relative_humidity_2m",
+      "lag": 12,
+      "f_stat": 51.59154553141391,
+      "p_value": 1.5624422425512788e-122,
+      "df_num": 12,
+      "df_denom": 17506,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "relative_humidity_2m",
+      "lag": 24,
+      "f_stat": 14.109319790419207,
+      "p_value": 1.0649144253375255e-56,
+      "df_num": 24,
+      "df_denom": 17470,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "temperature_2m",
+      "lag": 1,
+      "f_stat": 104.11523976133742,
+      "p_value": 2.2330030808787608e-24,
+      "df_num": 1,
+      "df_denom": 17539,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "temperature_2m",
+      "lag": 6,
+      "f_stat": 90.22773809794964,
+      "p_value": 5.8058869865090045e-112,
+      "df_num": 6,
+      "df_denom": 17524,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "temperature_2m",
+      "lag": 12,
+      "f_stat": 62.730131085905924,
+      "p_value": 4.685697499862847e-150,
+      "df_num": 12,
+      "df_denom": 17506,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "temperature_2m",
+      "lag": 24,
+      "f_stat": 18.470765610973164,
+      "p_value": 1.1136523462348968e-77,
+      "df_num": 24,
+      "df_denom": 17470,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "surface_pressure",
+      "lag": 1,
+      "f_stat": 51.72456896392814,
+      "p_value": 6.643289631440183e-13,
+      "df_num": 1,
+      "df_denom": 17539,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "surface_pressure",
+      "lag": 6,
+      "f_stat": 76.57604239953739,
+      "p_value": 8.292461417568275e-95,
+      "df_num": 6,
+      "df_denom": 17524,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "surface_pressure",
+      "lag": 12,
+      "f_stat": 42.01706657396894,
+      "p_value": 8.646586648417639e-99,
+      "df_num": 12,
+      "df_denom": 17506,
+      "significant_5pct": true
+    },
+    {
+      "covariate": "surface_pressure",
+      "lag": 24,
+      "f_stat": 10.043304153221934,
+      "p_value": 1.933059408000233e-37,
+      "df_num": 24,
+      "df_denom": 17470,
+      "significant_5pct": true
+    }
+  ]
+}

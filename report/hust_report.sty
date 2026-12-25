@@ -1,0 +1,189 @@
+% =====================================================================
+% hust_report.sty — Gói định dạng Báo cáo Học thuật chuẩn ĐHBK Hà Nội
+% Kế thừa bảng màu & nhận diện từ docs/beamerthemeHUST.sty của repo
+% =====================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{hust_report}[2026/12/15 HUST Academic Report Style]
+
+\RequirePackage[utf8]{vietnam}
+\RequirePackage{lmodern}
+\RequirePackage{amsmath, amssymb, amsthm, bm}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs, multirow, array, tabularx, longtable}
+\RequirePackage{xcolor}
+\RequirePackage{geometry}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage{caption, subcaption}
+\RequirePackage{float}
+\RequirePackage{enumitem}
+\RequirePackage{tikz}
+\usetikzlibrary{calc}
+\RequirePackage{tcolorbox}
+\RequirePackage[hidelinks, unicode]{hyperref}
+\newcommand{\citep}[1]{\cite{#1}}
+\newcommand{\citet}[1]{\cite{#1}}
+
+% --- CẤU HÌNH KHỔ GIẤY & LỀ CHUẨN BÁO CÁO HUST ---
+\geometry{
+  a4paper,
+  left=3.0cm,
+  right=2.0cm,
+  top=2.5cm,
+  bottom=2.5cm,
+  headheight=16pt
+}
+\linespread{1.25}\selectfont
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+% --- BẢNG MÀU HỌC THUẬT HUST (đồng bộ với Slide_Chot_De_Tai_PM25_Hanoi.tex) ---
+\definecolor{hustred}{HTML}{B71C1C}
+\definecolor{hustdark}{HTML}{1E293B}
+\definecolor{hustblue}{HTML}{1D4ED8}
+\definecolor{hustteal}{HTML}{0F766E}
+\definecolor{hustamber}{HTML}{B45309}
+\definecolor{hustmuted}{HTML}{64748B}
+\definecolor{hustsoftred}{HTML}{FEF2F2}
+\definecolor{hustsoftblue}{HTML}{EFF6FF}
+\definecolor{hustsoftteal}{HTML}{F0FDFA}
+\definecolor{hustborder}{HTML}{CBD5E1}
+
+% --- ĐỊNH DẠNG ĐẦU TRANG & CHÂN TRANG (ĐÁNH SỐ TRANG ĐỒNG NHẤT) ---
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{Chương \thechapter:\ #1}{}}
+\fancyhead[L]{\footnotesize\color{hustmuted}\textit{Dự báo $\text{PM}_{2.5}$ Hà Nội -- Past-Only Covariates}}
+\fancyhead[R]{\footnotesize\color{hustmuted}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\color{hustdark}Trang~\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Đồng bộ chân trang đánh số trang trên các trang mở đầu chương (ẩn header)
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\color{hustdark}Trang~\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0.4pt}%
+}
+
+% --- ĐỊNH DẠNG TIÊU ĐỀ CHƯƠNG & MỤC ---
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{hustred}}
+  {\Large\MakeUppercase{\chaptertitlename}\ \thechapter}
+  {8pt}
+  {\huge\color{hustdark}}
+  [\vspace{4pt}{\color{hustred}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{hustdark}}
+  {\color{hustred}\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{hustdark}}
+  {\color{hustblue}\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{hustdark}}
+  {\thesubsubsection}{0.6em}{}
+
+% --- MÔI TRƯỜNG TOÁN HỌC & HỘP SƯ PHẠM TRỰC GIÁC ---
+\newtheorem{definition}{Định nghĩa}[chapter]
+\newtheorem{theorem}{Định lý}[chapter]
+\newtheorem{remark}{Nhận xét}[chapter]
+
+\newtcolorbox{intuitionbox}[1][Hiểu theo bản chất \& Ý nghĩa thực tiễn]{
+  colback=hustsoftred,
+  colframe=hustred,
+  coltitle=white,
+  fonttitle=\bfseries\small,
+  title={#1},
+  boxrule=0.7pt,
+  leftrule=3.5pt,
+  arc=2pt,
+  top=6pt, bottom=6pt, left=8pt, right=8pt,
+  before skip=10pt, after skip=10pt
+}
+
+\newtcolorbox{mathnote}[1][Ghi chú Toán học]{
+  colback=hustsoftblue,
+  colframe=hustblue,
+  coltitle=white,
+  fonttitle=\bfseries\small,
+  title={#1},
+  boxrule=0.7pt,
+  leftrule=3.5pt,
+  arc=2pt,
+  top=6pt, bottom=6pt, left=8pt, right=8pt,
+  before skip=10pt, after skip=10pt
+}
+
+\newtcolorbox{decisionbox}[1][Quyết định thiết kế trong Pipeline]{
+  colback=hustsoftteal,
+  colframe=hustteal,
+  coltitle=white,
+  fonttitle=\bfseries\small,
+  title={#1},
+  boxrule=0.7pt,
+  leftrule=3.5pt,
+  arc=2pt,
+  top=6pt, bottom=6pt, left=8pt, right=8pt,
+  before skip=10pt, after skip=10pt
+}
+
+% --- CẤU HÌNH CAPTION ---
+\captionsetup{
+  font=small,
+  labelfont={bf, color=hustred},
+  textfont={color=hustdark},
+  justification=centering
+}
+
+% --- TRANG BÌA CHUẨN HUST ---
+\newcommand{\makehustcover}[5]{%
+  \begin{titlepage}
+    \begin{tikzpicture}[remember picture, overlay]
+      \draw[line width=2.2pt, color=hustred]
+        ($(current page.north west)+(1.5cm,-1.5cm)$) rectangle
+        ($(current page.south east)+(-1.5cm,1.5cm)$);
+      \draw[line width=0.8pt, color=hustdark]
+        ($(current page.north west)+(1.7cm,-1.7cm)$) rectangle
+        ($(current page.south east)+(-1.7cm,1.7cm)$);
+    \end{tikzpicture}
+    \centering
+    \vspace*{0.6cm}
+    {\large\bfseries\color{hustdark} ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\[0.2cm]
+    {\normalsize\bfseries\color{hustred} TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}\\[0.4cm]
+    {\color{hustred}\rule{6cm}{1.2pt}}\\[1.4cm]
+
+    {\Large\bfseries\color{hustdark} BÁO CÁO NGHIÊN CỨU HỌC THUẬT}\\[0.8cm]
+
+    \begin{tcolorbox}[
+      colback=hustsoftred!70,
+      colframe=hustred,
+      boxrule=1pt,
+      arc=3pt,
+      width=0.92\textwidth,
+      top=12pt, bottom=12pt, left=12pt, right=12pt
+    ]
+      \centering
+      {\LARGE\bfseries\color{hustred} #1}\\[0.4cm]
+      {\large\bfseries\color{hustdark} #2}
+    \end{tcolorbox}
+
+    \vspace{1.4cm}
+    \begin{center}
+      \begin{minipage}{0.86\textwidth}
+        \renewcommand{\arraystretch}{1.45}
+        \begin{tabular}{@{}l p{8.2cm}@{}}
+          \textbf{\color{hustred}Sinh viên thực hiện:} & \textbf{#3} \\
+          \textbf{\color{hustred}Giảng viên hướng dẫn:} & \textbf{#4} \\
+          \textbf{\color{hustred}Phạm vi thực nghiệm:} & #5 \\
+        \end{tabular}
+      \end{minipage}
+    \end{center}
+
+    \vfill
+    {\normalsize\bfseries\color{hustdark} HÀ NỘI -- 2026}
+    \vspace*{0.6cm}
+  \end{titlepage}
+}

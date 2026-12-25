@@ -1,0 +1,906 @@
+\documentclass[t, aspectratio=169]{beamer}
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath, amssymb}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+
+% --- CẤU HÌNH LỀ THEO TEMPLATE HUST ---
+\def\slideContentLeftMargin{0.65cm}
+\def\slideContentRightMargin{0.65cm}
+\def\hustHeaderHeight{1.05cm}
+\def\slideContentBotMargin{1.0cm}
+
+% Đổi [red, 169] thành [blue, 169] nếu muốn chuyển sang tông xanh dương HUST
+\usepackage[red, 169]{beamerthemeHUST}
+
+% --- CẤU HÌNH TRANG BÌA (CĂN LỀ THẲNG HÀNG LOGO & SLOGAN HUST) ---
+\renewcommand{\husttitlepage}{%
+  {%
+    \setbeamertemplate{background}{%
+      \includegraphics[width=\paperwidth,height=\paperheight]{\hustbg{title}}%
+      \drawHustPageNum%
+    }%
+    \begin{frame}[plain]
+      \begin{tikzpicture}[remember picture, overlay]
+        \node[
+          anchor=west,
+          xshift=0.68cm,
+          yshift=-0.25cm,
+          inner sep=0pt,
+          text width=12.4cm,
+          align=left
+        ] at (current page.west) {%
+          {\fontsize{14.5}{19.5}\selectfont\bfseries\color{hustprimary}\MakeUppercase{\inserttitle}\par}%
+          \vspace{0.22cm}%
+          {\fontsize{10}{13}\selectfont\bfseries\color{ink}\insertsubtitle\par}%
+          \vspace{0.28cm}%
+          {\color{hustprimary!75}\rule{2.8cm}{1.2pt}\par}%
+          \vspace{0.28cm}%
+          {\fontsize{9.5}{13}\selectfont\color{ink}\insertauthor\par}%
+          \vspace{0.34cm}%
+          {\fontsize{8.8}{11}\selectfont\bfseries\color{hustprimary}\insertinstitute\par}%
+        };
+      \end{tikzpicture}
+    \end{frame}
+  }%
+}
+
+% --- BẢNG MÀU HỌC THUẬT ---
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{64748B}
+\definecolor{cardbg}{HTML}{F8FAFC}
+\definecolor{cardborder}{HTML}{CBD5E1}
+\definecolor{donefg}{HTML}{15803D}
+\definecolor{donebg}{HTML}{DCFCE7}
+\definecolor{planfg}{HTML}{1D4ED8}
+\definecolor{planbg}{HTML}{DBEAFE}
+\definecolor{warnfg}{HTML}{B45309}
+\definecolor{warnbg}{HTML}{FEF3C7}
+\definecolor{softred}{HTML}{FEE2E2}
+
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{itemize item}{fg=hustprimary}
+\setbeamercolor{itemize subitem}{fg=muted}
+\setbeamercolor{enumerate item}{fg=hustprimary}
+\setbeamercolor{block title}{bg=hustprimary, fg=white}
+\setbeamercolor{block body}{bg=cardbg, fg=ink}
+\setbeamertemplate{itemize items}[circle]
+
+% Căn lề trái tiêu đề các slide nội dung thẳng hàng với khung nội dung (0.65cm)
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=west, xshift=0.65cm, yshift=-0.42cm, inner sep=0pt]
+    at (current page.north west) {%
+      \usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle%
+    };
+  \end{tikzpicture}%
+}
+
+% --- CÁC COMPONENT TRỰC QUAN ---
+\newcommand{\pillbox}[3]{%
+  \colorbox{#1}{\strut\color{#2}\fontsize{6.5}{7.5}\selectfont\bfseries\,#3\,}%
+}
+
+\newcommand{\takeaway}[1]{%
+  \begin{tikzpicture}
+    \node[fill=softred!38, draw=hustprimary!65, rounded corners=3pt, inner sep=4.5pt,
+          text width=\textwidth-12pt, align=left, font=\fontsize{7.2}{8.6}\selectfont] {%
+      \textbf{\color{hustprimary}Thông điệp chính:} #1
+    };
+  \end{tikzpicture}%
+}
+
+% --- THÔNG TIN ĐỀ TÀI (CHỈNH SỬA TẠI ĐÂY) ---
+\title{NGHIÊN CỨU \& SO SÁNH CÁC MÔ HÌNH SOTA\\DỰ BÁO BỤI MỊN PM2.5 TẠI HÀ NỘI}
+\subtitle{Trọng tâm: Đánh giá Benchmark \& Mô hình Nền tảng Chronos-2}
+\author{\texorpdfstring{%
+  \renewcommand{\arraystretch}{1.35}%
+  \begin{tabular}{@{}l@{\hspace{0.3cm}}l@{}}
+    \textbf{\color{hustprimary}Sinh viên thực hiện:} & \textbf{Bùi Trần Đức Việt} -- 202416402 \\
+    \textbf{\color{hustprimary}Giảng viên hướng dẫn:} & \textbf{ThS. Nguyễn Duy Hiệp}
+  \end{tabular}%
+}{Bùi Trần Đức Việt (202416402) - GVHD: ThS. Nguyễn Duy Hiệp}}
+\institute{Đại học Bách khoa Hà Nội (HUST) \quad|\quad \today}
+
+\begin{document}
+
+% =================================================================
+% SLIDE 1: TRANG BÌA
+% =================================================================
+\husttitlepage
+
+\resetPageCount
+\showPageNumber
+\useThinBar
+\useStyleLogoOnly
+
+% =================================================================
+% SLIDE 2: TỔNG QUAN BÀI TOÁN CHUỖI THỜI GIAN & BẢNG ĐẶC TRƯNG DỮ LIỆU
+% =================================================================
+\section{Phần 1: Bài toán \& Tập dữ liệu}
+\begin{frame}{Tổng quan bài toán Chuỗi thời gian \& Đặc trưng dữ liệu}
+  \vspace{-0.14cm}
+  \takeaway{Dự báo chuỗi thời gian học quy luật theo \textbf{thứ tự thời gian cố định} (không xáo trộn, tách biệt quá khứ--tương lai với \textbf{Embargo 24h}); bộ dữ liệu gồm \textbf{12 đặc trưng quan trắc gốc} (100\% độc lập quá khứ).}
+
+  \vspace{0.06cm}
+  % Sơ đồ trực quan hóa cấu trúc 1 mẫu Time Series & Embargo
+  \centering
+  \begin{tikzpicture}[
+    font=\fontsize{6.3}{7.3}\selectfont,
+    tbox/.style={rounded corners=3pt, minimum height=0.76cm, align=center, line width=0.75pt},
+    arr/.style={-{Stealth[length=4.5pt, width=3.5pt]}, thick, color=ink!70}
+  ]
+    \node[tbox, draw=planfg, fill=planbg!45, text width=4.05cm] (past) {%
+      \textbf{\color{planfg}Cửa sổ quá khứ (Lookback $L$)}\\
+      \texttt{PM2.5} + 11 ngoại sinh quá khứ
+    };
+    \node[tbox, draw=hustprimary, fill=softred!45, text width=3.85cm, right=0.38cm of past] (fut) {%
+      \textbf{\color{hustprimary}Tầm dự báo (Horizon $H$)}\\
+      Dự báo $\hat{y}_{t_0+1\dots t_0+H}$ (24 giờ tới)
+    };
+    \node[tbox, draw=ink, fill=ink, text=white, text width=1.45cm, right=0.32cm of fut] (emb) {%
+      \textbf{EMBARGO}\\
+      (\texttt{24h} trống)
+    };
+    \node[tbox, draw=donefg, fill=donebg!45, text width=2.85cm, right=0.32cm of emb] (nxt) {%
+      \textbf{\color{donefg}Tập Val / Test}\\
+      Đánh giá độc lập hoàn toàn
+    };
+
+    \coordinate (t0mid) at ($(past.east)!0.5!(fut.west)$);
+    \draw[hustprimary, very thick, dashed] ([yshift=-0.46cm]t0mid) -- ([yshift=0.46cm]t0mid);
+    \node[font=\fontsize{5.8}{6.8}\selectfont\bfseries\color{hustprimary}, fill=white, inner sep=1pt] at ([yshift=0.56cm]t0mid) {Hiện tại $t_0$};
+
+    \draw[arr] (past.east) -- (fut.west);
+    \draw[arr] (fut.east) -- (emb.west);
+    \draw[arr] (emb.east) -- (nxt.west);
+  \end{tikzpicture}
+
+  \vspace{0.1cm}
+  % Bảng các đặc trưng (features) thu thập được trong Dataset Track A v1
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \fontsize{6.5}{7.8}\selectfont
+  \begin{tabular}{>{\bfseries\color{hustprimary}\raggedright\arraybackslash}p{0.17\textwidth} >{\centering\arraybackslash}p{0.16\textwidth} >{\raggedright\arraybackslash}p{0.40\textwidth} >{\raggedright\arraybackslash}p{0.20\textwidth}}
+    \toprule
+    \textbf{\color{hustprimary}Nhóm đặc trưng} & \textbf{\color{hustprimary}Vai trò (SL)} & \textbf{\color{hustprimary}Các cột thu thập được (Track A v1)} & \textbf{\color{hustprimary}Nguồn \& Ý nghĩa} \\
+    \midrule
+    1. Biến mục tiêu &
+    Target (\textbf{1}) &
+    \texttt{pm2\_5} ($\mu\text{g/m}^3$) &
+    CAMS -- Bụi mịn cần dự báo. \\
+    \midrule
+    2. Khí phụ trợ &
+    Ngoại sinh quá khứ (\textbf{4}) &
+    \texttt{pm10}, \texttt{no2}, \texttt{co}, \texttt{o3} &
+    CAMS -- Bụi thô \& khí chỉ thị giao thông. \\
+    \midrule
+    3. Khí tượng quan trắc &
+    Ngoại sinh quá khứ (\textbf{7}) &
+    \texttt{temperature\_2m}, \texttt{relative\_humidity\_2m}, \texttt{surface\_pressure}, \texttt{precipitation}, \texttt{wind\_speed\_10m}, \texttt{wind\_direction\_10m}, \texttt{boundary\_layer\_height} (\texttt{BLH}) &
+    ERA5 -- Khuếch tán, mưa rửa trôi, nghịch nhiệt (\texttt{BLH}). \\
+    \midrule
+    4. Đặc trưng thời gian &
+    Lịch toán học (biết trước) &
+    Giờ trong ngày, thứ trong tuần, tháng/mùa (mã hóa chu kỳ Fourier $\sin/\cos$) &
+    Sinh từ mốc giờ -- Bắt chu kỳ ngày/năm. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =================================================================
+% SLIDE 3: GIẢI THÍCH ĐẠI LƯỢNG KHÍ TƯỢNG THEN CHỐT: BLH
+% =================================================================
+\begin{frame}{Giải thích đại lượng khí tượng then chốt: BLH}
+  \vspace{-0.14cm}
+  \takeaway{\textbf{\texttt{BLH}} (\textit{Boundary Layer Height}) chi phối trực tiếp khả năng khuếch tán theo phương thẳng đứng của bụi mịn và có tương quan âm mạnh (\texttt{r = -0,40}) với \texttt{PM2.5} Hà Nội.}
+
+  \vspace{0.12cm}
+  \begin{columns}[T]
+    % --- CỘT TRÁI: KHÁI NIỆM & CƠ CHẾ VẬT LÝ ---
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \node[draw=hustprimary!70, fill=cardbg, rounded corners=4pt, inner sep=6pt,
+              text width=\linewidth-14pt, align=left, font=\fontsize{6.6}{8.0}\selectfont] {%
+          \pillbox{hustprimary}{white}{1. KHÁI NIỆM \& CƠ CHẾ VẬT LÝ}\\[4pt]
+          \textbf{Định nghĩa:} \textit{Độ cao lớp biên khí quyển} (đơn vị: mét) là bề dày lớp không khí sát mặt đất nơi khói bụi được xáo trộn và khuếch tán.\\[6pt]
+          % Minh họa trực quan BLH cao vs thấp
+          \centering
+          \begin{tikzpicture}[scale=0.88, font=\fontsize{5.7}{6.7}\selectfont]
+            % Left mini-panel: BLH cao
+            \draw[donefg!70, fill=donebg!30, rounded corners=2.5pt] (0,0) rectangle (3.25,2.2);
+            \draw[donefg, very thick, dashed] (0.12,1.58) -- (3.13,1.58);
+            \node[donefg, anchor=south] at (1.62,1.62) {\textbf{BLH cao (1.000--2.000m)}};
+            \foreach \x/\y in {0.4/0.45, 0.9/1.1, 1.3/0.6, 1.8/1.3, 2.3/0.8, 2.8/1.25, 1.5/1.0, 2.6/0.45} {
+              \fill[muted!75] (\x,\y) circle (1.3pt);
+            }
+            \node[donefg, align=center] at (1.62,0.18) {\textbf{Bụi loãng $\Rightarrow$ PM2.5 thấp}};
+
+            % Right mini-panel: BLH thấp (nghịch nhiệt)
+            \draw[hustprimary!75, fill=softred!30, rounded corners=2.5pt] (3.45,0) rectangle (6.7,2.2);
+            \draw[hustprimary, very thick, dashed] (3.57,0.92) -- (6.58,0.92);
+            \node[hustprimary, anchor=south, align=center] at (5.08,1.02) {\textbf{BLH thấp (100--300m)}\\{\fontsize{5.3}{6.2}\selectfont\color{muted}(Đêm mùa Đông / Nghịch nhiệt)}};
+            \foreach \x/\y in {3.75/0.48, 4.0/0.65, 4.25/0.45, 4.5/0.72, 4.75/0.52, 5.0/0.68, 5.25/0.46, 5.5/0.7, 5.75/0.5, 6.0/0.66, 6.25/0.48, 4.35/0.62, 5.15/0.58, 5.85/0.6} {
+              \fill[hustprimary!85] (\x,\y) circle (1.5pt);
+            }
+            \node[hustprimary, align=center] at (5.08,0.18) {\textbf{Bụi bị nhốt $\Rightarrow$ Đỉnh PM2.5}};
+          \end{tikzpicture}\\[6pt]
+          \raggedright
+          \textbf{Vai trò:} Là biến ngoại sinh quá khứ quan trọng nhất giúp mô hình nhận diện các đợt nghịch nhiệt gây tăng vọt \texttt{PM2.5}.
+        };
+      \end{tikzpicture}
+    \end{column}
+
+    % --- CỘT PHẢI: BIẾN THIÊN TẠI HÀ NỘI & CÁCH ĐO THỰC TẾ ---
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \node[draw=planfg!70, fill=cardbg, rounded corners=4pt, inner sep=6pt,
+              text width=\linewidth-14pt, align=left, font=\fontsize{6.6}{8.0}\selectfont] {%
+          \pillbox{planfg}{white}{2. BIẾN THIÊN TẠI HÀ NỘI \& CÁCH ĐO THỰC TẾ}\\[4pt]
+          \textbf{Số liệu thực tế trên tập Hà Nội (2023--2026):}
+          \begin{itemize}
+            \setlength{\itemsep}{2pt}
+            \item \textbf{Chu kỳ ngày--đêm mạnh:} Ban ngày (13--15h) TB \textbf{951\,m} $\leftrightarrow$ Ban đêm (0--4h) giảm hơn 4 lần còn \textbf{222\,m}.
+            \item \textbf{Khác biệt theo mùa:} Mùa Đông trung vị thấp (\textbf{320\,m}, PM2.5 TB \textbf{50,1}); mùa Hè đối lưu + mưa mạnh (PM2.5 giảm còn \textbf{41,3\,$\mu\text{g/m}^3$}).
+          \end{itemize}
+          \vspace{3pt}
+          \textbf{Cách đo \texttt{BLH} trong thực tế:}
+          \begin{itemize}
+            \setlength{\itemsep}{2pt}
+            \item \textbf{Thả bóng thám không (Radiosonde):} Chuẩn vàng đo nhiệt độ/ẩm theo độ cao (2 lần/ngày tại đài khí tượng).
+            \item \textbf{Viễn thám mặt đất (LiDAR / Ceilometer):} Chiếu tia laser thẳng đứng xác định ranh giới tầng bụi liên tục.
+            \item \textbf{Tái phân tích ERA5 (nguồn đề tài):} Kết hợp vệ tinh, bóng thám không \& mô hình vật lý cho chuỗi liên tục 1h.
+          \end{itemize}
+        };
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================
+% SLIDE 4: PHÁT BIỂU BÀI TOÁN & CÂU HỎI NGHIÊN CỨU
+% =================================================================
+\begin{frame}{Phát biểu bài toán \& Câu hỏi nghiên cứu}
+  \vspace{-0.12cm}
+  \takeaway{Dùng dữ liệu \textbf{7 ngày quá khứ (\texttt{168h})} để dự báo liên tiếp \textbf{24 giờ tới (\texttt{24h})} trên cùng dữ liệu, so sánh công bằng 6 mô hình SOTA (trọng tâm \texttt{Chronos-2}).}
+
+  \vspace{0.18cm}
+  % Sơ đồ Sliding Window
+  \centering
+  \begin{tikzpicture}[
+    font=\scriptsize,
+    wbox/.style={rounded corners=4pt, minimum height=1.25cm, align=center, line width=0.8pt},
+    arr/.style={-{Stealth[length=5pt, width=4pt]}, thick, color=ink!75}
+  ]
+    \node[wbox, draw=planfg, fill=planbg!45, text width=4.3cm] (in1) {%
+      \textbf{\color{planfg}Cửa sổ quá khứ ($L = 168\text{h}$ / 7 ngày)}\\
+      \texttt{PM2.5} + 4 khí phụ trợ + 7 biến khí tượng
+    };
+    \node[wbox, draw=warnfg, fill=warnbg!50, text width=2.8cm, right=0.35cm of in1] (in2) {%
+      \textbf{\color{warnfg}Đặc trưng thời gian}\\
+      Giờ, thứ, mùa\\
+      (Fourier $\sin/\cos$)
+    };
+    \node[wbox, draw=ink, fill=cardbg, text width=2.0cm, right=0.35cm of in2] (mdl) {%
+      \textbf{6 Mô hình}\\
+      \texttt{Benchmark}\\
+      (4 tầng)
+    };
+    \node[wbox, draw=hustprimary, fill=softred!45, text width=3.2cm, right=0.35cm of mdl] (out) {%
+      \textbf{\color{hustprimary}Dự báo đa bước ($H = 24\text{h}$)}\\
+      \texttt{t+1h, t+6h, t+12h, t+24h}\\
+      (Điểm + Phân vị)
+    };
+    \draw[arr] (in1) -- (in2);
+    \draw[arr] (in2) -- (mdl);
+    \draw[arr] (mdl) -- (out);
+  \end{tikzpicture}
+
+  \vspace{0.22cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{tikzpicture}
+        \node[draw=cardborder, fill=cardbg, rounded corners=4pt, inner sep=6.5pt,
+              text width=\linewidth-15pt, align=left, minimum height=2.15cm] {%
+          \pillbox{hustprimary}{white}{RQ1 -- HIỆU NĂNG SOTA VS. TRUYỀN THỐNG}\\[4pt]
+          \scriptsize Trên cùng bài toán PM2.5 Hà Nội, \textbf{PatchTST, iTransformer, Chronos-2} cải thiện bao nhiêu so với \textbf{Seasonal Naive, LightGBM, LSTM} về cả sai số điểm (\texttt{MAE/RMSE/MASE}) lẫn cảnh báo mức Xấu (\texttt{F1 $\ge$ 55,4})?
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{tikzpicture}
+        \node[draw=cardborder, fill=cardbg, rounded corners=4pt, inner sep=6.5pt,
+              text width=\linewidth-15pt, align=left, minimum height=2.15cm] {%
+          \pillbox{planfg}{white}{RQ2 -- ỔN ĐỊNH 4 MÙA \& ĐỈNH CỰC ĐOAN}\\[4pt]
+          \scriptsize Trên tập Test 12 tháng đủ 4 mùa, hiệu năng các mô hình biến đổi ra sao giữa mùa ô nhiễm cao (Đông/Xuân) và mùa thấp (Hè/Thu)? Mô hình nào bám sát đỉnh đột biến tốt nhất?
+        };
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================
+% SLIDE 3: TỔNG QUAN TẬP DỮ LIỆU (DATASET)
+% =================================================================
+\begin{frame}{Tổng quan tập dữ liệu chuẩn (Frozen Track A v1)}
+  \vspace{-0.12cm}
+  \takeaway{Tập dữ liệu tĩnh đóng băng \textbf{33.600 giờ} (khóa SHA256) phủ gần 4 chu kỳ năm tại Hà Nội, giàu biến khí tượng và đảm bảo tái lập 100\%.}
+
+  \vspace{0.15cm}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \renewcommand{\arraystretch}{1.22}
+      \setlength{\tabcolsep}{4pt}
+      \fontsize{6.8}{8.2}\selectfont
+      \begin{tabular}{>{\bfseries\color{hustprimary}\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}p{0.64\linewidth}}
+        \toprule
+        \textbf{\color{hustprimary}Thông số} & \textbf{\color{hustprimary}Giá trị thực tế (Track A v1)} \\
+        \midrule
+        Nguồn \& Trạm & Open-Meteo (CAMS + ERA5), \textbf{1 điểm} trung tâm Hà Nội (\texttt{21.03°N, 105.85°E}) \\
+        \midrule
+        Thời gian & \texttt{2023-01-01} $\rightarrow$ \texttt{2026-10-31} (\textbf{33.600 giờ} / 1.400 ngày), tần suất \textbf{1h} \\
+        \midrule
+        Mục tiêu \texttt{pm2\_5} & TB \textbf{45,82} | Trung vị \textbf{38,4} | P95 \textbf{103,6} | Max \textbf{232,8 $\mu\text{g/m}^3$} (\texttt{skew = 1,57}) \\
+        \midrule
+        Biến ngoại sinh & 4 khí phụ (\texttt{PM10, NO2, CO, O3}) + 7 khí tượng (\texttt{BLH}, nhiệt độ, ẩm, áp suất, mưa, gió) \\
+        \midrule
+        Đóng băng & \texttt{0\%} khuyết \texttt{pm2\_5}; \texttt{13,0\%} khuyết \texttt{BLH}; khóa toàn vẹn \textbf{SHA256} (\texttt{manifest.json}) \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+
+    \begin{column}{0.51\textwidth}
+      \vspace{-0.1cm}
+      \centering
+      \includegraphics[width=\linewidth]{hanoi_pm25_seasonal.png}
+
+      \vspace{0.02cm}
+      \fontsize{6.6}{7.8}\selectfont\color{muted}
+      \textit{64,0\% số ngày vượt ngưỡng Kém (35,4) \& 27,2\% vượt ngưỡng Xấu (55,4 $\mu\text{g/m}^3$) theo US-EPA.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================
+% SLIDE 4: THÁCH THỨC TỪ ĐẶC THÙ DỮ LIỆU PM2.5
+% =================================================================
+\section{Phần 2: Thách thức \& Khó khăn}
+\begin{frame}{Thách thức từ đặc thù dữ liệu PM2.5 Hà Nội}
+  \vspace{-0.12cm}
+  \takeaway{PM2.5 Hà Nội khó dự báo do kết hợp \textbf{mùa vụ mạnh}, \textbf{đỉnh cực đoan lệch phải}, \textbf{khuyết thiếu biến BLH} và \textbf{tương tác khí tượng phi tuyến}.}
+
+  \vspace{0.08cm}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{tikzpicture}
+        \node[draw=cardborder, fill=cardbg, rounded corners=3.5pt, inner sep=4pt,
+              text width=\linewidth-10pt, align=left, font=\fontsize{6.6}{7.8}\selectfont] {%
+          \textbf{\color{hustprimary}1. Mùa vụ mạnh theo chu kỳ năm:}\\
+          Đỉnh ô nhiễm rơi vào T12--T4 (TB 52--58 $\mu\text{g/m}^3$); mùa Hè giảm sâu còn 40--43 $\mu\text{g/m}^3$.
+        };
+      \end{tikzpicture}
+      \vspace{0.05cm}
+
+      \begin{tikzpicture}
+        \node[draw=cardborder, fill=cardbg, rounded corners=3.5pt, inner sep=4pt,
+              text width=\linewidth-10pt, align=left, font=\fontsize{6.6}{7.8}\selectfont] {%
+          \textbf{\color{hustprimary}2. Phân phối lệch phải \& Đỉnh đột ngột:}\\
+          \texttt{skew = 1,57}, đỉnh nghịch nhiệt tới \textbf{232,8 $\mu\text{g/m}^3$} rất dễ bị mô hình làm mượt (under-predict).
+        };
+      \end{tikzpicture}
+      \vspace{0.05cm}
+
+      \begin{tikzpicture}
+        \node[draw=cardborder, fill=cardbg, rounded corners=3.5pt, inner sep=4pt,
+              text width=\linewidth-10pt, align=left, font=\fontsize{6.6}{7.8}\selectfont] {%
+          \textbf{\color{hustprimary}3. Khuyết thiếu biến ngoại sinh quan trọng:}\\
+          Độ cao lớp biên \texttt{BLH} khuyết \textbf{13,0\%} (4.368h), đòi hỏi điền khuyết nhân quả không rò rỉ tương lai.
+        };
+      \end{tikzpicture}
+      \vspace{0.05cm}
+
+      \begin{tikzpicture}
+        \node[draw=cardborder, fill=cardbg, rounded corners=3.5pt, inner sep=4pt,
+              text width=\linewidth-10pt, align=left, font=\fontsize{6.6}{7.8}\selectfont] {%
+          \textbf{\color{hustprimary}4. Phụ thuộc phi tuyến vào khí tượng:}\\
+          Hướng gió đứt gãy $0^\circ/360^\circ$, mưa rửa trôi \& \texttt{BLH} thấp làm tích tụ bụi tức thời.
+        };
+      \end{tikzpicture}
+    \end{column}
+
+    \begin{column}{0.52\textwidth}
+      \vspace{-0.15cm}
+      \centering
+      \includegraphics[width=\linewidth]{hanoi_pm25_spike_hist.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================
+% SLIDE 5: THÁCH THỨC VỀ PHƯƠNG PHÁP THỰC NGHIỆM
+% =================================================================
+\begin{frame}{Thách thức về phương pháp thực nghiệm}
+  \vspace{-0.12cm}
+  \takeaway{Benchmark dễ bị sai lệch nếu không kiểm soát chặt \textbf{Data Leakage}, bảo toàn đỉnh thật, công bằng đầu vào và điểm mù của MAE/RMSE.}
+
+  \vspace{0.12cm}
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{5pt}
+  \scriptsize
+  \begin{tabular}{>{\bfseries\color{hustprimary}\raggedright\arraybackslash}p{0.34\textwidth} >{\raggedright\arraybackslash}p{0.60\textwidth}}
+    \toprule
+    \textbf{\color{hustprimary}Rủi ro thực nghiệm} & \textbf{\color{hustprimary}Hệ quả nếu không kiểm soát} \\
+    \midrule
+    1. Rò rỉ dữ liệu (Data Leakage) &
+    Fit \texttt{Scaler}/\texttt{Imputer} trên toàn tập, thiếu Embargo hoặc đánh giá trên nhãn $y$ đã impute $\Rightarrow$ sai số ảo thấp giả tạo. \\
+    \midrule
+    2. Cắt nhầm đỉnh ô nhiễm thật &
+    Lọc ngoại lai bằng IQR / Z-score vô tình xóa các đợt nghịch nhiệt cực đoan (\texttt{150--233 $\mu\text{g/m}^3$}). \\
+    \midrule
+    3. Khác biệt đầu vào giữa các họ mô hình &
+    GBDT dùng bảng 2D (\texttt{133} cột), Deep/FM dùng chuỗi 3D (\texttt{31} kênh) $\Rightarrow$ dễ bất công nếu khác mốc gốc dự báo. \\
+    \midrule
+    4. Điểm mù của MAE / RMSE trung bình &
+    Mô hình dự báo "an toàn" quanh trung bình vẫn đạt MAE thấp nhưng bỏ sót các giờ ô nhiễm mức Xấu ($\ge 55{,}4\,\mu\text{g/m}^3$). \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =================================================================
+% SLIDE 6: HỆ THỐNG 6 MÔ HÌNH PHÂN TẦNG (MODEL SELECTION)
+% =================================================================
+\section{Phần 3: Chốt Mô hình \& Benchmark}
+\begin{frame}{Hệ thống 6 mô hình phân tầng (Model Selection)}
+  \vspace{-0.12cm}
+  \takeaway{Chốt 6 mô hình đại diện 4 tầng tiến hóa rõ rệt; mỗi nhóm giải quyết 1 khía cạnh của Phần 2 và chạy gọn trên Colab T4 GPU.}
+
+  \vspace{0.1cm}
+  \renewcommand{\arraystretch}{1.1}
+  \setlength{\tabcolsep}{4pt}
+  \fontsize{6.8}{8.1}\selectfont
+  \begin{tabular}{>{\bfseries\color{hustprimary}\raggedright\arraybackslash}p{0.16\textwidth} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\centering\arraybackslash}p{0.18\textwidth} >{\raggedright\arraybackslash}p{0.40\textwidth}}
+    \toprule
+    \textbf{\color{hustprimary}Tầng mô hình} & \textbf{\color{hustprimary}Đại diện chốt} & \textbf{\color{hustprimary}Biến ngoại sinh} & \textbf{\color{hustprimary}Vai trò trong bảng Benchmark} \\
+    \midrule
+    1. Baseline &
+    \texttt{Seasonal Naive (24h)} &
+    Không &
+    Mốc sàn bắt buộc tính \textbf{MASE} \& kiểm định thống kê. \\
+    \midrule
+    2. ML (GBDT) &
+    \texttt{LightGBM} \textit{(Direct 24h)} &
+    Past + Lịch (Fourier) &
+    Khai thác mạnh đặc trưng vật lý (\texttt{BLH}, gió $u/v$), bền với lệch phải. \\
+    \midrule
+    3. DL Cổ điển &
+    \texttt{LSTM} \textit{(PyTorch)} &
+    Past Multivariate &
+    Đại diện chuẩn của các nghiên cứu dự báo PM2.5 trước đây. \\
+    \midrule
+    4. SOTA Transformer &
+    \texttt{PatchTST} \textit{(ICLR 2023)} &
+    Past (độc lập kênh) &
+    Giảm nhiễu cao tần theo giờ, giữ ngữ cảnh \texttt{168h} tốt hơn LSTM. \\
+    \cmidrule(lr){2-4}
+    \textit{(2023--2024)} &
+    \texttt{iTransformer} \textit{(ICLR 2024)} &
+    Past (chéo giữa biến) &
+    Học tương tác phi tuyến \texttt{PM2.5} $\leftrightarrow$ \texttt{BLH}, gió, độ ẩm. \\
+    \midrule
+    \textbf{5. Foundation Model} &
+    \textbf{\color{hustprimary}\texttt{Chronos-2}} \textit{(2025--2026)} &
+    \textbf{\color{hustprimary}Native Past Multivariate} &
+    \textbf{\color{hustprimary}Tiêu điểm SOTA:} Zero-Shot/Fine-Tune \& dự báo xác suất \texttt{[P10, P90]}. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =================================================================
+% SLIDE 9: CHIẾN LƯỢC CHIA TẬP THỜI GIAN & KIỂM SOÁT DATA LEAKAGE
+% =================================================================
+\begin{frame}{Chiến lược chia tập thời gian \& Kiểm soát Data Leakage}
+  \vspace{-0.12cm}
+  \takeaway{Chia tập nghiêm ngặt theo dòng thời gian có khoảng đệm \textbf{Embargo 24h}, tập Test phủ trọn \textbf{12 tháng đủ 4 mùa} và đã vượt qua \textbf{14/14 unit tests} chống rò rỉ.}
+
+  \vspace{0.18cm}
+  % Timeline bar
+  \centering
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[fill=donefg, text=white, minimum width=5.6cm, minimum height=0.85cm, rounded corners=2pt, align=center] (tr) at (2.8, 0)
+      {\textbf{TRAIN (24 tháng)}\\2023-01 $\rightarrow$ 2024-12 (17.352 mẫu)};
+    \node[fill=ink, text=white, minimum width=0.55cm, minimum height=0.85cm, align=center, font=\tiny] (e1) at (5.92, 0)
+      {\textbf{24h}};
+    \node[fill=warnfg, text=white, minimum width=3.1cm, minimum height=0.85cm, rounded corners=2pt, align=center] (va) at (7.8, 0)
+      {\textbf{VAL (10 tháng)}\\01--10/2025 (7.272)};
+    \node[fill=ink, text=white, minimum width=0.55cm, minimum height=0.85cm, align=center, font=\tiny] (e2) at (9.67, 0)
+      {\textbf{24h}};
+    \node[fill=hustprimary, text=white, minimum width=4.0cm, minimum height=0.85cm, rounded corners=2pt, align=center] (te) at (12.0, 0)
+      {\textbf{TEST (12 tháng đủ 4 mùa)}\\11/2025 $\rightarrow$ 10/2026 (8.736)};
+
+    \node[below=0.12cm of e1, font=\fontsize{6.2}{7}\selectfont\color{muted}] {Embargo};
+    \node[below=0.12cm of e2, font=\fontsize{6.2}{7}\selectfont\color{muted}] {Embargo};
+  \end{tikzpicture}
+
+  \vspace{0.24cm}
+  \begin{columns}[T]
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \node[draw=planfg!70, fill=planbg!28, rounded corners=4pt, inner sep=6.5pt,
+              text width=\linewidth-15pt, align=left, minimum height=2.55cm, font=\fontsize{6.8}{8.2}\selectfont] {%
+          \pillbox{planfg}{white}{1. NGUYÊN TẮC CHIA TẬP \& EMBARGO 24H}\\[4pt]
+          \begin{itemize}
+            \setlength{\itemsep}{2pt}
+            \item \textbf{Cắt tuần tự theo thời gian:} Tuyệt đối không xáo trộn ngẫu nhiên để giữ nguyên tính nhân quả quá khứ $\rightarrow$ tương lai.
+            \item \textbf{Khoảng đệm Embargo 24h:} Cắt đứt chồng lấn giữa nhãn $t+24\text{h}$ ở cuối tập trước với đầu vào tập sau.
+            \item \textbf{Test 12 tháng tròn:} Phủ đủ 4 mùa (Đông--Xuân--Hè--Thu) để đánh giá công bằng độ ổn định theo mùa.
+          \end{itemize}
+        };
+      \end{tikzpicture}
+    \end{column}
+
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \node[draw=hustprimary!70, fill=softred!25, rounded corners=4pt, inner sep=6.5pt,
+              text width=\linewidth-15pt, align=left, minimum height=2.65cm, font=\fontsize{6.8}{8.2}\selectfont] {%
+          \pillbox{hustprimary}{white}{2. KIỂM THỬ CHỐNG RÒ RỈ \& TIỀN XỬ LÝ NHÂN QUẢ}\\[4pt]
+          \begin{itemize}
+            \setlength{\itemsep}{2pt}
+            \item \textbf{Kiểm định nhân quả tự động (14/14 tests):} Thử thay đổi toàn bộ dữ liệu sau mốc $t_0$ để xác nhận đầu vào $X$ tại $\le t_0$ hoàn toàn bất biến (0\% rò rỉ tương lai).
+            \item \textbf{Tách biệt xử lý $X$ và $y$:} \texttt{Spike-Safe QC} bảo toàn đỉnh thật; \texttt{CausalImputer} chỉ điền khuyết $X$ (cùng cờ \texttt{blh\_is\_missing}), tuyệt đối không điền nhãn $y$.
+            \item \textbf{Chuẩn hóa độc lập trên Train:} \texttt{RobustScaler} chỉ \texttt{fit} trên tập Train 24 tháng rồi áp dụng sang Val và Test.
+          \end{itemize}
+        };
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================
+% SLIDE 10: HỆ THỐNG METRIC & MỐC CHUẨN BASELINE ĐÃ CHẠY
+% =================================================================
+\begin{frame}{Hệ thống Metric đa chiều \& Kết quả mốc sàn Baseline}
+  \vspace{-0.12cm}
+  \takeaway{Đánh giá trên 3 trụ cột (Điểm -- Bắt đỉnh -- Xác suất) + kiểm định Diebold-Mariano; mốc sàn \texttt{Seasonal Naive} đạt \texttt{MAE = 19,11}.}
+
+  \vspace{0.08cm}
+  \begin{columns}[T]
+    \begin{column}{0.315\textwidth}
+      \begin{tikzpicture}
+        \node[draw=cardborder, fill=cardbg, rounded corners=4pt, inner sep=4.5pt,
+              text width=\linewidth-11pt, align=left, minimum height=1.32cm, font=\fontsize{6.5}{7.6}\selectfont] {%
+          \pillbox{ink}{white}{1. SAI SỐ ĐIỂM}\\[2pt]
+          \texttt{MAE}, \texttt{RMSE}, \texttt{MASE} tổng 24h \& tách theo mốc \texttt{1h, 6h, 12h, 24h}.
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{tikzpicture}
+        \node[draw=cardborder, fill=cardbg, rounded corners=4pt, inner sep=4.5pt,
+              text width=\linewidth-11pt, align=left, minimum height=1.32cm, font=\fontsize{6.5}{7.6}\selectfont] {%
+          \pillbox{hustprimary}{white}{2. BẮT ĐỈNH Ô NHIỄM}\\[2pt]
+          \texttt{F1} cảnh báo ngưỡng Xấu ($\ge 55{,}4\,\mu\text{g/m}^3$) + phân rã theo \textbf{4 mùa}.
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{tikzpicture}
+        \node[draw=cardborder, fill=cardbg, rounded corners=4pt, inner sep=4.5pt,
+              text width=\linewidth-11pt, align=left, minimum height=1.32cm, font=\fontsize{6.5}{7.6}\selectfont] {%
+          \pillbox{planfg}{white}{3. XÁC SUẤT \& DM TEST}\\[2pt]
+          \texttt{Pinball} / \texttt{PICP\_80} (cho Chronos-2) + kiểm định \textbf{Diebold-Mariano}.
+        };
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.1cm}
+  \textbf{\scriptsize Kết quả thực nghiệm đầu tiên -- Mốc sàn \texttt{Seasonal Naive (24h)} trên Tập Test 12 tháng (\texttt{8.736} mẫu):}
+  \vspace{0.04cm}
+
+  \centering
+  \renewcommand{\arraystretch}{1.04}
+  \setlength{\tabcolsep}{5pt}
+  \fontsize{6.6}{7.7}\selectfont
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{\color{hustprimary}Phạm vi Test 12 tháng} & \textbf{\color{hustprimary}Số mẫu} & \textbf{\color{hustprimary}MAE ($\mu\text{g/m}^3$)} & \textbf{\color{hustprimary}RMSE ($\mu\text{g/m}^3$)} & \textbf{\color{hustprimary}MASE} & \textbf{\color{hustprimary}F1 ($\ge 55{,}4$)} \\
+    \midrule
+    \textbf{Toàn bộ Test 12 tháng} & \textbf{8.736} & \textbf{19,11} & \textbf{27,66} & \textbf{1,18} & \textbf{0,635} \\
+    Mùa Đông (T11, T12, T1) & 2.208 & \textbf{22,87} & \textbf{31,25} & 1,41 & 0,698 \\
+    Mùa Xuân (T2, T3, T4) & 2.136 & \textbf{20,88} & \textbf{28,48} & 1,29 & 0,619 \\
+    Mùa Hè (T5, T6, T7) & 2.208 & 16,39 & 24,45 & 1,01 & 0,488 \\
+    Mùa Thu (T8, T9, T10) & 2.184 & 16,34 & 26,00 & 1,01 & 0,684 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.1cm}
+  \begin{tikzpicture}
+    \node[fill=warnbg!50, draw=warnfg!80, rounded corners=3pt, inner sep=4pt,
+          text width=\textwidth-12pt, align=left, font=\fontsize{6.6}{7.9}\selectfont] {%
+      \textbf{\color{warnfg}$\Rightarrow$ Suy ra:} Sai số tập trung cao nhất ở \textbf{mùa Đông} (\texttt{MAE = 22,87; RMSE = 31,25}) và \textbf{mùa Xuân} (\texttt{MAE = 20,88}), cao hơn khoảng \textbf{28--40\%} so với mùa Hè/Thu (\texttt{MAE $\approx$ 16,3}) $\rightarrow$ cần các mô hình học sâu \& SOTA khai thác biến khí tượng để cải thiện mạnh giai đoạn ô nhiễm cao.
+    };
+  \end{tikzpicture}
+\end{frame}
+
+% =================================================================
+% SLIDE 9: TIÊU ĐIỂM SOTA — KIẾN TRÚC & CƠ CHẾ CHRONOS-2
+% =================================================================
+\section{Phần 4: Tiêu điểm SOTA -- Chronos-2}
+\begin{frame}{Tiêu điểm SOTA: Kiến trúc \& Cơ chế cốt lõi của Chronos-2}
+  \vspace{-0.12cm}
+  \takeaway{\texttt{Chronos-2} (\texttt{amazon/chronos-2}) là Foundation Model thế hệ mới hỗ trợ \textbf{native biến ngoại sinh} và xuất trực tiếp \textbf{phân phối xác suất}.}
+
+  \vspace{0.18cm}
+  % Sơ đồ khối kiến trúc Chronos-2
+  \centering
+  \begin{tikzpicture}[
+    font=\scriptsize,
+    cbox/.style={rounded corners=4pt, minimum height=1.35cm, align=center, line width=0.9pt},
+    arr/.style={-{Stealth[length=5pt, width=4pt]}, thick, color=ink!75}
+  ]
+    \node[cbox, draw=planfg, fill=planbg!45, text width=3.6cm] (inp) {%
+      \textbf{\color{planfg}Đầu vào đa biến}\\
+      Lịch sử \texttt{PM2.5} + 11 biến\\
+      quá khứ (168h) + Lịch
+    };
+    \node[cbox, draw=ink!70, fill=cardbg, text width=2.2cm, right=0.35cm of inp] (tok) {%
+      \textbf{Patching \&}\\
+      \textbf{Tokenization}\\
+      (Chuẩn hóa cục bộ)
+    };
+    \node[cbox, draw=hustprimary, fill=softred!45, text width=3.7cm, right=0.35cm of tok] (trf) {%
+      \textbf{\color{hustprimary}Chronos-2 Transformer}\\
+      \textbf{Group Attention} (Tương tác\\
+      chéo Target $\leftrightarrow$ Covariates)
+    };
+    \node[cbox, draw=donefg, fill=donebg!45, text width=3.0cm, right=0.35cm of trf] (out) {%
+      \textbf{\color{donefg}Dự báo Phân vị}\\
+      \texttt{[P10, P50, P90]}\\
+      cho 24 giờ tới (1 lần chạy)
+    };
+    \draw[arr] (inp) -- (tok);
+    \draw[arr] (tok) -- (trf);
+    \draw[arr] (trf) -- (out);
+  \end{tikzpicture}
+
+  \vspace{0.22cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\small Điểm đột phá so với Chronos đời đầu}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{Hỗ trợ đa biến Native:} Chronos gốc \& Chronos-Bolt chỉ thuần đơn biến; \textbf{Chronos-2} tích hợp trực tiếp 11 biến ngoại sinh quá khứ qua \textit{Group Attention} (độc lập hoàn toàn, không cần mô hình ngoài).
+          \item \textbf{Tiền huấn luyện quy mô lớn:} Học mẫu thời gian tổng quát từ kho chuỗi thực \& tổng hợp đa miền.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\small Hai chế độ áp dụng thực nghiệm}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{Zero-Shot:} Suy luận ngay trên Test Hà Nội không cần huấn luyện lại (chạy nhanh trên Colab T4).
+          \item \textbf{Fine-Tuning (tùy chọn):} Tinh chỉnh trên tập Train Hà Nội để thích nghi sâu đặc thù khí hậu miền Bắc.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================
+% SLIDE 10: TÍNH PHÙ HỢP CỦA CHRONOS-2 VỚI BÀI TOÁN PM2.5
+% =================================================================
+\begin{frame}{Tính phù hợp của Chronos-2 với bài toán PM2.5 Hà Nội}
+  \vspace{-0.12cm}
+  \takeaway{Các ưu thế cốt lõi của \texttt{Chronos-2} giải quyết trực diện 4 điểm nghẽn lớn nhất của chuỗi PM2.5 Hà Nội đã chỉ ra ở Phần 2.}
+
+  \vspace{0.12cm}
+  \begin{columns}[T]
+    \begin{column}{0.61\textwidth}
+      \renewcommand{\arraystretch}{1.18}
+      \setlength{\tabcolsep}{4pt}
+      \fontsize{6.8}{8.1}\selectfont
+      \begin{tabular}{>{\bfseries\color{ink}\raggedright\arraybackslash}p{0.40\linewidth} >{\raggedright\arraybackslash}p{0.55\linewidth}}
+        \toprule
+        \textbf{\color{hustprimary}Thách thức PM2.5 (Slide 6--7)} & \textbf{\color{hustprimary}Lợi thế tương ứng của Chronos-2} \\
+        \midrule
+        Chuỗi trạm ngắn / khuyết biến (\texttt{13\% BLH}) &
+        \textbf{Pre-trained FM:} Tổng quát hóa Zero-Shot mạnh, ít lệ thuộc lượng dữ liệu cục bộ. \\
+        \midrule
+        Đỉnh ô nhiễm đột ngột (\texttt{232,8 $\mu\text{g/m}^3$}) &
+        \textbf{Dự báo xác suất \texttt{[P10, P90]}:} Biên trên \texttt{P90} cảnh báo sớm rủi ro vượt ngưỡng Xấu. \\
+        \midrule
+        Phụ thuộc mạnh vào khí tượng quá khứ &
+        \textbf{Native Group Attention:} Nhận trực tiếp \texttt{BLH}, gió, độ ẩm, khí phụ từ quá khứ mà không cần ghép mô hình ngoài. \\
+        \midrule
+        Cần mốc SOTA đối chứng công bằng &
+        Kiểm chứng trực diện xem FM (2025--2026) có vượt qua \texttt{LightGBM}, \texttt{LSTM}, \texttt{PatchTST}, \texttt{iTransformer}. \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+
+    \begin{column}{0.37\textwidth}
+      \vspace{0.05cm}
+      % Hình minh họa khái niệm Prediction Interval ôm lấy đỉnh PM2.5
+      \centering
+      \begin{tikzpicture}[scale=0.86, font=\tiny]
+        \draw[cardborder, fill=cardbg, rounded corners=4pt] (-0.3,-0.4) rectangle (5.6,4.5);
+        \node[font=\scriptsize\bfseries\color{ink}] at (2.65,4.15) {Minh họa Dải Phân vị ôm Đỉnh};
+
+        % Axes
+        \draw[->, ink!70] (0.3,0.4) -- (5.3,0.4) node[below, font=\tiny] {Giờ};
+        \draw[->, ink!70] (0.3,0.4) -- (0.3,3.55) node[above right, font=\tiny] {PM2.5};
+
+        % Threshold line
+        \draw[dashed, warnfg, thick] (0.3,2.35) -- (5.2,2.35);
+        \node[warnfg, right, font=\tiny\bfseries] at (0.35,2.52) {Xấu (55,4)};
+
+        % P10-P90 shaded band
+        \fill[planfg!20] (0.5,1.0) -- (1.4,1.3) -- (2.3,2.2) -- (3.1,3.45) -- (4.0,2.1) -- (5.0,1.4)
+                      -- (5.0,0.8) -- (4.0,1.2) -- (3.1,2.05) -- (2.3,1.3) -- (1.4,0.8) -- (0.5,0.65) -- cycle;
+
+        % P90 upper bound
+        \draw[planfg, dashed, thick] (0.5,1.0) -- (1.4,1.3) -- (2.3,2.2) -- (3.1,3.45) -- (4.0,2.1) -- (5.0,1.4);
+        \node[planfg, right, font=\tiny\bfseries] at (3.25,3.48) {Biên trên P90};
+
+        % P50 median
+        \draw[planfg, thick] (0.5,0.82) -- (1.4,1.05) -- (2.3,1.75) -- (3.1,2.65) -- (4.0,1.65) -- (5.0,1.1);
+        \node[planfg, right, font=\tiny] at (4.1,1.62) {P50};
+
+        % Actual spike
+        \draw[hustprimary, very thick] (0.5,0.85) -- (1.4,1.0) -- (2.3,1.85) -- (3.1,3.2) -- (4.0,1.5) -- (5.0,1.05);
+        \fill[hustprimary] (3.1,3.2) circle (2pt);
+        \node[hustprimary, left, font=\tiny\bfseries] at (2.95,3.2) {Đỉnh thực tế};
+
+        \node[muted, align=center, font=\tiny] at (2.8, -0.1) {\textit{(Sẽ thay bằng biểu đồ thật sau khi chạy Chronos-2)}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================
+% SLIDE 13: CHIẾN LƯỢC FINE-TUNING CHRONOS-2 VỚI LORA
+% =================================================================
+\begin{frame}{Chiến lược tinh chỉnh (Fine-Tuning) Chronos-2 với LoRA}
+  \vspace{-0.14cm}
+  \takeaway{Ưu tiên \textbf{LoRA} (\texttt{finetune\_mode="lora"}) thay vì Full Fine-Tuning để thích nghi đặc thù khí hậu Hà Nội, chống quá khớp trên tập 1 trạm và chạy gọn trên Colab T4 GPU.}
+
+  \vspace{0.06cm}
+  % Sơ đồ cơ chế LoRA trên Chronos-2
+  \centering
+  \begin{tikzpicture}[
+    font=\fontsize{6.2}{7.2}\selectfont,
+    lbox/.style={rounded corners=3pt, minimum height=0.62cm, align=center, line width=0.75pt, inner sep=3.5pt},
+    arr/.style={-{Stealth[length=4.5pt, width=3.5pt]}, thick, color=ink!70}
+  ]
+    \node[lbox, draw=ink!70, fill=cardbg, text width=2.0cm] (in) {\textbf{Đầu vào đa biến}\\168h + Lịch};
+
+    % Frozen backbone branch (top)
+    \node[lbox, draw=planfg, fill=planbg!45, text width=4.65cm, above right=-0.16cm and 0.55cm of in] (w0) {%
+      \textbf{\color{planfg}Trọng số gốc $W_0$ (Đóng băng -- Frozen)}\\
+      Giữ nguyên tri thức nền tảng đa miền
+    };
+    % LoRA trainable branch (bottom)
+    \node[lbox, draw=hustprimary, fill=softred!45, text width=4.65cm, below right=-0.16cm and 0.55cm of in] (ab) {%
+      \textbf{\color{hustprimary}LoRA Adapter $\Delta W = B \cdot A$ (Rank $r=8$)}\\
+      Học đặc thù PM2.5 Hà Nội (\textbf{$<2\%$ tham số})
+    };
+
+    % Sum node
+    \node[circle, draw=ink, fill=warnbg!60, inner sep=2pt, font=\scriptsize\bfseries, right=0.55cm of {$(w0.east)!0.5!(ab.east)$}] (sum) {$+$};
+
+    % Output node
+    \node[lbox, draw=donefg, fill=donebg!45, text width=3.05cm, right=0.5cm of sum] (out) {%
+      \textbf{\color{donefg}Dự báo Phân vị 24h}\\
+      $h' = W_0 h + \frac{\alpha}{r} B A h$\\
+      \texttt{[P10, P50, P90]}
+    };
+
+    \draw[arr] (in.east) -- (w0.west);
+    \draw[arr] (in.east) -- (ab.west);
+    \draw[arr] (w0.east) -- (sum.north west);
+    \draw[arr] (ab.east) -- (sum.south west);
+    \draw[arr] (sum.east) -- (out.west);
+  \end{tikzpicture}
+
+  \vspace{0.08cm}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \renewcommand{\arraystretch}{1.04}
+      \setlength{\tabcolsep}{3.5pt}
+      \fontsize{6.2}{7.3}\selectfont
+      \begin{tabular}{>{\bfseries\color{ink}\raggedright\arraybackslash}p{0.23\linewidth} >{\centering\arraybackslash}p{0.17\linewidth} >{\raggedright\arraybackslash}p{0.53\linewidth}}
+        \toprule
+        \textbf{\color{hustprimary}Chiến lược} & \textbf{\color{hustprimary}Tham số học} & \textbf{\color{hustprimary}Đánh giá trên bài toán PM2.5 Hà Nội} \\
+        \midrule
+        Zero-Shot &
+        \texttt{0\%} &
+        Mốc chuẩn gốc; chạy nhanh nhưng chưa thích nghi sâu nồm ẩm/nghịch nhiệt. \\
+        \midrule
+        \textbf{\color{hustprimary}LoRA (Đề xuất)} &
+        \textbf{\color{hustprimary}\texttt{< 2\%}} &
+        \textbf{\color{hustprimary}Tối ưu:} chống quên thảm họa (\textit{Catastrophic Forgetting}), nhẹ VRAM T4, giữ tốt dải phân vị. \\
+        \midrule
+        Full Fine-Tune &
+        \texttt{100\%} &
+        Tốn VRAM, dễ quá khớp trên dữ liệu 1 trạm (\texttt{17.352h}) \& phá vỡ tri thức gốc. \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+
+    \begin{column}{0.44\textwidth}
+      \begin{tikzpicture}
+        \node[draw=hustprimary!70, fill=cardbg, rounded corners=4pt, inner sep=4.5pt,
+              text width=\linewidth-11pt, align=left, font=\fontsize{6.1}{7.2}\selectfont] {%
+          \pillbox{hustprimary}{white}{CẤU HÌNH LORA DỰ KIẾN (COLAB T4)}\\[2.5pt]
+          \begin{itemize}
+            \setlength{\itemsep}{1pt}
+            \item \textbf{API:} \texttt{Chronos2Pipeline.fit(finetune\_mode="lora")}.
+            \item \textbf{Tầng gắn:} \texttt{self\_attention.\{q,k,v,o\}} \& \texttt{output\_layer} (\texttt{r=8, alpha=16, lr=2e-5}).
+            \item \textbf{Hàm mất mát:} \textit{Quantile (Pinball) Loss} tối ưu đồng thời \texttt{P50} \& biên đỉnh \texttt{P90}.
+            \item \textbf{Kiểm chứng:} Fit trên \textbf{Train (24T)}, Early Stopping trên \textbf{Val (10T)}, đối chứng \textbf{Zero-Shot vs. LoRA} trên \textbf{Test (12T)}.
+          \end{itemize}
+        };
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =================================================================
+% SLIDE 14: LỘ TRÌNH THỰC NGHIỆM & BƯỚC TIẾP THEO
+% =================================================================
+\begin{frame}{Lộ trình thực nghiệm \& Đề xuất xin ý kiến GVHD}
+  \vspace{-0.12cm}
+  \takeaway{GĐ 1 (dữ liệu đóng băng, 14/14 tests \& Baseline) đã xong 100\%; 3 giai đoạn còn lại khả thi trọn vẹn trên Colab Free T4 GPU.}
+
+  \vspace{0.1cm}
+  \centering
+  \begin{tikzpicture}[
+    font=\scriptsize,
+    bar/.style={rounded corners=2.5pt, minimum height=0.52cm, text=white, font=\scriptsize\bfseries, anchor=west}
+  ]
+    \foreach \x/\lbl in {4.4/GĐ 1 (Xong), 6.8/GĐ 2, 9.2/GĐ 3, 11.6/GĐ 4} {
+      \node[font=\scriptsize\bfseries\color{muted}] at (\x+1.2, 0.45) {\lbl};
+      \draw[cardborder, dashed] (\x, 0.22) -- (\x, -3.15);
+    }
+    \draw[cardborder, dashed] (14.0, 0.22) -- (14.0, -3.15);
+    \draw[ink!50, thick] (0, 0.18) -- (14.0, 0.18);
+
+    \node[anchor=west, text width=4.2cm, align=left] at (0, -0.32)
+      {\textbf{\color{donefg}GĐ 1. Data, Pipeline \& Naive}\\{\fontsize{6.5}{7.5}\selectfont\color{muted}Track A SHA256, 14 Tests, MAE=19,11}};
+    \node[bar, fill=donefg, minimum width=2.4cm] at (4.4, -0.32) {100\% XONG};
+
+    \node[anchor=west, text width=4.2cm, align=left] at (0, -1.12)
+      {\textbf{\color{warnfg}GĐ 2. Mô hình Truyền thống}\\{\fontsize{6.5}{7.5}\selectfont\color{muted}Huấn luyện LightGBM \& LSTM}};
+    \node[bar, fill=warnfg, minimum width=2.6cm] at (6.8, -1.12) {TIẾP THEO};
+
+    \node[anchor=west, text width=4.2cm, align=left] at (0, -1.92)
+      {\textbf{\color{planfg}GĐ 3. SOTA trên Colab T4}\\{\fontsize{6.5}{7.5}\selectfont\color{muted}PatchTST, iTransformer, Chronos-2}};
+    \node[bar, fill=planfg, minimum width=2.8cm] at (9.0, -1.92) {SOTA GPU};
+
+    \node[anchor=west, text width=4.2cm, align=left] at (0, -2.72)
+      {\textbf{\color{hustprimary}GĐ 4. Phân tích \& Báo cáo}\\{\fontsize{6.5}{7.5}\selectfont\color{muted}4 mùa, Case-study đỉnh, DM Test}};
+    \node[bar, fill=hustprimary, minimum width=2.4cm] at (11.6, -2.72) {HOÀN THIỆN};
+  \end{tikzpicture}
+
+  \vspace{0.22cm}
+  \begin{tikzpicture}
+    \node[fill=softred!38, draw=hustprimary, rounded corners=4pt, inner sep=6pt,
+          text width=\textwidth-14pt, align=left, font=\scriptsize, line width=0.8pt] {%
+      \textbf{\color{hustprimary}Xin ý kiến Thầy/Cô để chốt phạm vi:}
+      \textbf{(1)} Xác nhận bài toán chuẩn \texttt{168h $\rightarrow$ 24h} cùng danh mục \textbf{6 mô hình} (\texttt{Seasonal Naive, LightGBM, LSTM, PatchTST, iTransformer, Chronos-2});
+      \textbf{(2)} Với \texttt{Chronos-2}, xác nhận hướng đánh giá \textbf{Zero-Shot} đối chứng trực tiếp với \textbf{LoRA Fine-Tuning} (\texttt{r=8}) trên tập Test 12 tháng?
+    };
+  \end{tikzpicture}
+\end{frame}
+
+% =================================================================
+% SLIDE 12: TRANG CẢM ƠN
+% =================================================================
+\hidePageNumber
+\hustthankyou
+
+\end{document}
