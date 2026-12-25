@@ -149,9 +149,10 @@ def evaluate_forecast(
     for thr in spike_thresholds:
         tag = str(thr).replace(".", "_")
         sm = spike_detection_metrics(yt, yp, threshold=thr)
+        out[f"Precision_ge_{tag}"] = sm["Precision"]
+        out[f"Recall_ge_{tag}"] = sm["Recall"]
         out[f"F1_ge_{tag}"] = sm["F1"]
         out[f"CSI_ge_{tag}"] = sm["CSI"]
-        out[f"Recall_ge_{tag}"] = sm["Recall"]
 
     # Peak Magnitude MAE on >= P90 hours
     if p90_threshold is not None:
