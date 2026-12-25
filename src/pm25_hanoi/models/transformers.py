@@ -117,10 +117,12 @@ class _PatchTSTNet(nn.Module):
         n_heads: int = 4,
         n_layers: int = 2,
         dropout: float = 0.1,
+        cov_weight: float = 0.25,
     ) -> None:
         super().__init__()
         self.patch_len = patch_len
         self.stride = stride
+        self.cov_weight = float(cov_weight)
         self.num_patches = (lookback - patch_len) // stride + 1
         self.revin = _RevIN(1)
 
@@ -162,12 +164,12 @@ class _PatchTSTNet(nn.Module):
         enc = self.encoder(tokens)  # (B, N_p, D)
         y_hat_norm = self.temporal_head(enc.reshape(enc.size(0), -1))
 
-        if self.cov_head is not None and x.size(2) > 1:
+        if self.cov_head is not None and self.cov_weight > 0.0 and x.size(2) > 1:
             covs = x[:, :, 1:]  # (B, L, C-1)
             cov_last = covs[:, -1, :]
             cov_mean24 = covs[:, -24:, :].mean(dim=1)
             cov_feat = torch.cat([cov_last, cov_mean24], dim=-1)
-            y_hat_norm = y_hat_norm + 0.25 * self.cov_head(cov_feat)
+            y_hat_norm = y_hat_norm + self.cov_weight * self.cov_head(cov_feat)
 
         return self.revin.denormalize_target(y_hat_norm, mean, stdev, target_idx=0)
 
@@ -363,10 +365,11 @@ class PatchTSTForecaster(_BaseTorchTransformerForecaster):
 
     name = "patchtst"
 
-    def __init__(self, patch_len: int = 16, stride: int = 8, **kwargs: Any) -> None:
+    def __init__(self, patch_len: int = 16, stride: int = 8, cov_weight: float = 0.25, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.patch_len = int(patch_len)
         self.stride = int(stride)
+        self.cov_weight = float(cov_weight)
 
     def _build_net(self, num_vars: int) -> nn.Module:
         return _PatchTSTNet(
@@ -379,4 +382,5 @@ class PatchTSTForecaster(_BaseTorchTransformerForecaster):
             n_heads=self.n_heads,
             n_layers=self.n_layers,
             dropout=self.dropout,
+            cov_weight=self.cov_weight,
         )
